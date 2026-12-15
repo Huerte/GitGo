@@ -30,15 +30,15 @@ def manifest_tag(filename=None):
         path = candidates[0]
     else:
         path = Path(filename)
+        if path.name not in ("package.json", "pyproject.toml"):
+            raise GitGoError("Supported manifests are package.json and pyproject.toml.")
     try:
         text = path.read_text(encoding="utf-8")
         if path.name == "package.json":
             version = json.loads(text)["version"]
-        elif path.name == "pyproject.toml":
+        else:
             data = _load_toml(text)
             version = data.get("project", {}).get("version") or data["tool"]["poetry"]["version"]
-        else:
-            raise GitGoError("Supported manifests are package.json and pyproject.toml.")
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         raise GitGoError(f"Cannot read a static version from {path}: {exc}") from exc
     if not isinstance(version, str):
