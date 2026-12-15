@@ -365,6 +365,23 @@ gitgo pull             # Pull updates for the current branch
 gitgo pull <branch>    # Pull updates from a specific branch
 ```
 
+### `gitgo tag`
+
+List tags or tag the current commit locally. Existing tags are never replaced.
+
+```bash
+gitgo tag
+gitgo tag v1.2.3
+gitgo tag --from-manifest
+gitgo tag --from-manifest packages/app/package.json -m "Release the app"
+```
+
+With no path, `--from-manifest` looks in the current directory for exactly one
+of `package.json` and `pyproject.toml`. Specify a path if both exist. The version
+comes from `version` in JSON or `project.version` or `tool.poetry.version` in TOML.
+`--from-manifest` always tags as `v<version>`: a missing `v` prefix is added,
+and an existing one is kept. Supply `-m` for an annotated tag.
+
 ### `gitgo sync`
 
 Pulls the latest changes with `--rebase` and `--autostash`, commits your work, then pushes everything in one step.

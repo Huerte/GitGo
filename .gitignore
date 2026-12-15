@@ -27,4 +27,3 @@ Thumbs.db
 todo/
 .coverage
 coverage.xml
-src/pygitgo/commands/tag.py
