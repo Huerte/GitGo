@@ -379,7 +379,8 @@ gitgo tag --from-manifest packages/app/package.json -m "Release the app"
 With no path, `--from-manifest` looks in the current directory for exactly one
 of `package.json` and `pyproject.toml`. Specify a path if both exist. The version
 comes from `version` in JSON or `project.version` or `tool.poetry.version` in TOML.
-A missing `v` prefix is added. Supply `-m` for an annotated tag.
+`--from-manifest` always tags as `v<version>`: a missing `v` prefix is added,
+and an existing one is kept. Supply `-m` for an annotated tag.
 
 ### `gitgo sync`
 
