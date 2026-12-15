@@ -80,7 +80,8 @@ def tag_operation(args):
     if name is None:
         if args.message is not None:
             raise GitGoError("Supply a tag name or --from-manifest with -m.")
-        write(run_command(["git", "tag", "--list"]).rstrip())
+        tags = run_command(["git", "tag", "--list", "--sort=version:refname"]).rstrip()
+        write(tags or "No tags yet.")
         return
     if not name or name.startswith("-"):
         raise GitGoError("Invalid tag name.")
