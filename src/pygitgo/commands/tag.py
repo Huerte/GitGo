@@ -8,6 +8,8 @@ from pygitgo.exceptions import GitGoError
 from pygitgo.utils.cli_io import write
 from pygitgo.utils.executor import run_command
 
+MANIFESTS = ("package.json", "pyproject.toml")
+
 
 def _load_toml(text):
     # Imported lazily: main.py imports this module at startup, and tomli may be
@@ -22,25 +24,46 @@ def _load_toml(text):
     return tomllib.loads(text)
 
 
-def manifest_tag(filename=None):
-    if filename is None:
-        candidates = [Path(name) for name in ("package.json", "pyproject.toml") if Path(name).is_file()]
-        if len(candidates) != 1:
-            raise GitGoError("Specify one package.json or pyproject.toml with --from-manifest PATH.")
-        path = candidates[0]
-    else:
-        path = Path(filename)
-        if path.name not in ("package.json", "pyproject.toml"):
-            raise GitGoError("Supported manifests are package.json and pyproject.toml.")
+def _find_manifest():
+    found = [Path(name) for name in MANIFESTS if Path(name).is_file()]
+    if not found:
+        raise GitGoError("No package.json or pyproject.toml found. Pass a PATH to --from-manifest.")
+    if len(found) > 1:
+        raise GitGoError("Both package.json and pyproject.toml found. Pass a PATH to --from-manifest.")
+    return found[0]
+
+
+def _read_version(path):
     try:
         text = path.read_text(encoding="utf-8")
-        if path.name == "package.json":
-            version = json.loads(text)["version"]
-        else:
-            data = _load_toml(text)
-            version = data.get("project", {}).get("version") or data["tool"]["poetry"]["version"]
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
-        raise GitGoError(f"Cannot read a static version from {path}: {exc}") from exc
+        data = json.loads(text) if path.name == "package.json" else _load_toml(text)
+    except (OSError, ValueError) as exc:
+        raise GitGoError(f"Cannot read {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise GitGoError(f"No `version` field found in {path}.")
+    if path.name == "package.json":
+        return data.get("version")
+    project = data.get("project")
+    project = project if isinstance(project, dict) else {}
+    tool = data.get("tool")
+    poetry = tool.get("poetry") if isinstance(tool, dict) else None
+    poetry = poetry if isinstance(poetry, dict) else {}
+    version = project.get("version", poetry.get("version"))
+    if version is None and "version" in (project.get("dynamic") or []):
+        raise GitGoError(f"The version in {path} is not static (it is declared dynamic).")
+    return version
+
+
+def manifest_tag(filename=None):
+    if filename is None:
+        path = _find_manifest()
+    else:
+        path = Path(filename)
+        if path.name not in MANIFESTS:
+            raise GitGoError("Supported manifests are package.json and pyproject.toml.")
+    version = _read_version(path)
+    if version is None:
+        raise GitGoError(f"No `version` field found in {path}.")
     if not isinstance(version, str):
         raise GitGoError(f"Expected a version string in {path}.")
     number = version[1:] if version.startswith("v") else version
