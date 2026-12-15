@@ -3,15 +3,23 @@
 import json
 from pathlib import Path
 
-try:
-    import tomllib
-except ImportError:  # Python 3.8-3.10
-    import tomli as tomllib
-
 from pygitgo.commands.git_core import ensure_inside_git_repository
 from pygitgo.exceptions import GitGoError
 from pygitgo.utils.cli_io import write
 from pygitgo.utils.executor import run_command
+
+
+def _load_toml(text):
+    # Imported lazily: main.py imports this module at startup, and tomli may be
+    # missing on Python 3.8-3.10, which must not break unrelated commands.
+    try:
+        import tomllib
+    except ImportError:
+        try:
+            import tomli as tomllib
+        except ImportError:
+            raise GitGoError("Reading pyproject.toml needs the `tomli` package on Python 3.10 or older.")
+    return tomllib.loads(text)
 
 
 def manifest_tag(filename=None):
@@ -27,7 +35,7 @@ def manifest_tag(filename=None):
         if path.name == "package.json":
             version = json.loads(text)["version"]
         elif path.name == "pyproject.toml":
-            data = tomllib.loads(text)
+            data = _load_toml(text)
             version = data.get("project", {}).get("version") or data["tool"]["poetry"]["version"]
         else:
             raise GitGoError("Supported manifests are package.json and pyproject.toml.")
