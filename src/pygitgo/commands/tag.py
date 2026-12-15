@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from pygitgo.commands.git_core import ensure_inside_git_repository
-from pygitgo.exceptions import GitGoError
+from pygitgo.exceptions import GitCommandError, GitGoError
 from pygitgo.utils.cli_io import write
 from pygitgo.utils.executor import run_command
 
@@ -88,4 +88,8 @@ def tag_operation(args):
     command = ["git", "tag"]
     if args.message is not None:
         command.extend(["-a", "-m", args.message])
-    run_command(command + ["--", name], loading_msg=f"Creating tag {name}...", ok_text=f"Created tag {name}.")
+    try:
+        run_command(command + ["--", name], loading_msg=f"Creating tag {name}...", ok_text=f"Created tag {name}.")
+    except GitCommandError as exc:
+        # Show git's own message (invalid name, existing tag, no commits yet).
+        raise GitGoError(exc.stderr or f"Could not create tag {name}.") from exc
