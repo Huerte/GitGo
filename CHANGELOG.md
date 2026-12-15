@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Added
+- `gitgo tag` lists local tags and creates lightweight or annotated tags at HEAD. Use `--from-manifest` to read the version from `package.json` or `pyproject.toml`.
+
 ## [1.11.0] - 2026-10-19
 
 ### Added

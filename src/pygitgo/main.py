@@ -13,6 +13,7 @@ from pygitgo.commands.user import user_operation
 from pygitgo.commands.repo import repo_operation
 from pygitgo.commands.init import init_operation
 from pygitgo.commands.sync import sync_operation
+from pygitgo.commands.tag import tag_operation
 from pygitgo.commands.log import log_operation
 from pygitgo.commands.new import new_operation
 from pygitgo.utils.cli_io import set_verbosity
@@ -369,6 +370,13 @@ def main():
     sync_parser.add_argument("--allow-sensitive", action="store_true", help="Commit files that look like secrets (.env, *.pem, private keys) without asking")
     sync_parser.add_argument("message", nargs="?", default=None, help="Commit message for your local changes")
 
+    tag_parser = _add_subcommand(subparsers, "tag", help="List tags or create a local tag at HEAD")
+    source = tag_parser.add_mutually_exclusive_group()
+    source.add_argument("name", nargs="?", help="Tag name (omit to list tags)")
+    source.add_argument("--from-manifest", nargs="?", const="", metavar="PATH",
+                        help="Read a version from package.json or pyproject.toml")
+    tag_parser.add_argument("-m", "--message", help="Create an annotated tag with this message")
+
     args = parser.parse_args()
 
     set_verbosity(quiet=args.quiet, verbose=getattr(args, 'verbose', False))
@@ -407,6 +415,7 @@ def main():
         "init": lambda a: init_operation(a, standalone=True),
         "log": log_operation,
         "sync": sync_operation,
+        "tag": tag_operation,
     }
 
     try:
