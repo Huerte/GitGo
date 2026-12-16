@@ -176,7 +176,7 @@ def test_zsh(script, repo, tmp_path):
         "compdef() { }",
         script("zsh"),
         "compadd() { local w; local -a out; for w in \"${found[@]}\"; do"
-        " [[ \"$w\" == \"$cur\"* ]] && out+=(\"$w\"); done; print -r -- \"${(j:|:)${(o)out}}\"; }",
+        " [[ \"$w\" == \"$cur\"* ]] && out+=(\"$w\"); done; print -r -- \"${(j:|:)${(@o)out}}\"; }",
     ]
     for words, _ in CASES:
         quoted = " ".join(f"'{w}'" for w in ["gitgo", *words])
