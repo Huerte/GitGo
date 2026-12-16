@@ -21,7 +21,10 @@ def env(tmp_path, monkeypatch):
     config = tmp_path / "gitconfig"
     config.write_text(
         "[user]\n name = Test\n email = test@example.com\n"
-        "[commit]\n gpgsign = false\n[core]\n autocrlf = false\n",
+        "[commit]\n gpgsign = false\n[core]\n autocrlf = false\n"
+        # Background maintenance creates and removes lock files on its own schedule,
+        # which looks like the dry run changed the repository.
+        "[maintenance]\n auto = false\n[gc]\n auto = 0\n",
         encoding="utf-8",
     )
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
