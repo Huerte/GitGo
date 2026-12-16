@@ -1,6 +1,6 @@
 from pygitgo.exceptions import GitCommandError, GitGoError
-from pygitgo.utils.cli_io import info, warning, error, write
-from pygitgo.utils.executor import run_command, run_stdout, err_text
+from pygitgo.utils.cli_io import info, warning
+from pygitgo.utils.executor import run_command, err_text
 
 
 def add_remote_origin(repo_url):
@@ -31,33 +31,6 @@ def confirm_remote_link(ok_text=None):
             raise GitGoError(f"Connection failed: {stderr}")
         else:
             raise GitGoError("Connection failed: verify the URL and your SSH key.")
-
-
-def check_and_sync_branch(branch):
-    try:
-        run_command(["git", "fetch", "origin"], loading_msg="Checking if branch is up to date...", ok_text="Remote fetched.")
-
-        try:
-            local_commit = run_command(["git", "rev-parse", branch])
-            remote_commit = run_command(["git", "rev-parse", f"origin/{branch}"])
-
-            if local_commit != remote_commit:
-                behind_check = run_command(
-                    ["git", "rev-list", "--count", f"{branch}..origin/{branch}"]
-                )
-                if behind_check and int(behind_check) > 0:
-                    warning(f"Local branch is behind remote by {behind_check} commit(s). Pulling changes...")
-                    pull_stdout = run_stdout(["git", "pull", "--rebase", "origin", branch], loading_msg="Pulling changes from remote...", ok_text="Checked remote.")
-                    if "already up to date" not in pull_stdout.lower():
-                        info("Synced with remote.")
-                else:
-                    info("Branch is up to date.")
-            else:
-                info("Branch is already up to date.")
-        except (GitCommandError, ValueError):
-            warning("Remote branch doesn't exist yet. First push will create it.")
-    except (GitCommandError, OSError):
-        warning("Could not fetch from remote. Proceeding with push...")
 
 
 def handle_rebase():

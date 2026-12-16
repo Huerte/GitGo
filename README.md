@@ -372,6 +372,17 @@ comes from `version` in JSON or `project.version` or `tool.poetry.version` in TO
 `--from-manifest` always tags as `v<version>`: a missing `v` prefix is added,
 and an existing one is kept. Supply `-m` for an annotated tag.
 
+### `gitgo ignore`
+
+Adds files, folders, or patterns to the `.gitignore` at the root of the repository. If Git already tracks a matching file, GitGo offers to stop tracking it. The file stays on your disk.
+
+```sh
+gitgo ignore .env
+gitgo ignore "*.log" dist/
+```
+
+Untracking is staged, not committed. Run `gitgo push` to commit it. Quote patterns that contain `*` so your shell does not expand them.
+
 ### `gitgo sync`
 
 Pulls the latest changes with `--rebase` and `--autostash`, commits your work, then pushes everything in one step.
@@ -392,10 +403,14 @@ gitgo link <repo_url> [commit_message]
 
 Switches to another branch while saving your current work automatically. Stashes your changes, moves to the target branch, then restores your work. Add `--sync` to also pull the latest main into the target branch (or run `gitgo config set jump-sync true` to always do this). If restoring causes a conflict, GitGo offers to cancel the switch and put everything back.
 
+`--sync` rebases a branch whose commits are only on your machine, and merges main into a branch you have already pushed, so published commits are never rewritten. If the sync conflicts while you have uncommitted changes, it is undone and you land on the branch unsynced.
+
 ```bash
 gitgo jump <branch>
-gitgo jump <branch> --sync   # also pull the latest main into <branch>
+gitgo jump <branch> --sync   # also bring the latest main into <branch>
 ```
+
+Run `gitgo jump` with no branch name to pick from a list, most recently used first. Branches that are already open in another worktree are left out.
 
 ### `gitgo undo`
 
@@ -411,6 +426,18 @@ gitgo undo push      # DANGER (destructive): remove the last pushed commit with 
 gitgo undo pull      # Revert the branch to its state before the last pull
 ```
 
+### `gitgo history`
+
+Lists what recent GitGo commands did in this repository, and what a bare `gitgo undo` would do right now.
+
+```bash
+gitgo history
+gitgo history -n 30
+gitgo undo          # undo the last GitGo action
+```
+
+`gitgo undo` with no action can reverse a push of one commit, a commit whose push failed, a pull, a jump, and a link. It asks first, and it refuses if the repository has changed since the action or if the last action is something else, such as a sync. The history is stored inside `.git` and is never pushed.
+
 ### `gitgo state`
 
 Save and restore snapshots of your work-in-progress. Built on top of `git stash` with named saves and numbered access.
@@ -422,6 +449,61 @@ gitgo state load [id]         # restore a snapshot by its number
 gitgo state delete [id]       # delete a snapshot by its number
 gitgo state delete -a         # delete all saved snapshots
 ```
+
+### `gitgo status`
+
+Shows the current branch, how far it is ahead of or behind its upstream, changed files, and the GitGo command to run next. It reads local state only and does not fetch, so ahead and behind counts are as of the last fetch.
+
+```bash
+gitgo status
+```
+
+### `gitgo doctor`
+
+Checks your Git version, your name and email, and the current repository: paused merges, a leftover lock file, committed files that look like secrets, tokens saved in a remote URL, and whether the remote is reachable. Each problem comes with the command that fixes it. It changes nothing.
+
+```bash
+gitgo doctor
+gitgo doctor --offline   # skip the connection test
+```
+
+The exit code is 1 if it finds a problem, and 0 if there are only warnings or nothing at all.
+
+### `gitgo clone`
+
+Downloads a repository. For GitHub, `owner/repo` is enough: it clones over SSH if your key works and over HTTPS if not. A full URL is used as typed.
+
+```bash
+gitgo clone Huerte/GitGo
+gitgo clone Huerte/GitGo my-folder
+gitgo clone https://gitlab.com/group/project.git
+```
+
+If you cancel with Ctrl+C, the unfinished folder is removed. A folder that existed before the clone is never deleted.
+
+### `gitgo completion`
+
+Tab completion for commands, flags, and your branch names: `gitgo ju<Tab>` becomes `gitgo jump`, and `gitgo jump fea<Tab>` becomes `gitgo jump feature/login`. Add one line to your shell's startup file and open a new terminal.
+
+PowerShell (run `notepad $PROFILE` to open the file):
+
+```powershell
+gitgo completion powershell | Out-String | Invoke-Expression
+```
+
+Bash, in `~/.bashrc`:
+
+```bash
+eval "$(gitgo completion bash)"
+```
+
+Zsh, in `~/.zshrc`:
+
+```bash
+eval "$(gitgo completion zsh)"
+```
+
+If PowerShell says running scripts is disabled, allow your own profile to load with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 ### `gitgo log`
 
@@ -459,6 +541,20 @@ gitgo config get <key>
 | `default-branch` | The branch used for push/link | `main` |
 | `default-message` | The commit message used for push | `chore: new changes applied` |
 | `jump-sync` | Set to `true` to pull the latest main into the target branch on every `jump` | `false` |
+
+### Previewing and learning
+
+`--dry-run` shows the files and Git commands that `push`, `pull`, `sync`, or `jump` would use, without changing anything or contacting the remote. Other commands reject the flag.
+
+```bash
+gitgo push "fix login" --dry-run
+```
+
+`--show-git` works with any command. It runs the command normally and prints each Git command that changes something, as it runs.
+
+```bash
+gitgo push "fix login" --show-git
+```
 
 ### Global Flags
 

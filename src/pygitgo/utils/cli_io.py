@@ -1,4 +1,4 @@
-from pygitgo.exceptions import DeclinedError, GitGoError
+from pygitgo.exceptions import DeclinedError
 from pygitgo.utils.colors import RED, GREEN, YELLOW, BLUE, CYAN, RESET
 import builtins
 import getpass
@@ -15,6 +15,8 @@ _BUILTIN_GETPASS = getpass.getpass
 _QUIET = False
 _VERBOSE = False
 _ASSUME_YES = False
+_SHOW_GIT = False
+_DRY_RUN = False
 
 
 _ASCII_FALLBACK = str.maketrans({
@@ -113,8 +115,8 @@ def ask(prompt, default=None, secret=False):
     return raw.strip()
 
 
-def confirm(prompt, destructive=False, require_tty=False):
-    if _ASSUME_YES and not destructive:
+def confirm(prompt, destructive=False, require_tty=False, allow_yes=True):
+    if _ASSUME_YES and allow_yes and not destructive:
         return True
     if not has_terminal():
         if destructive:
@@ -212,6 +214,12 @@ def write(msg="", end="\n", required=False):
     if _QUIET and not required:
         return
     safe_print(_highlight_cmd(str(msg)) if msg else msg, end=end)
+
+def set_git_modes(show_git=False, dry_run=False):
+    global _SHOW_GIT, _DRY_RUN
+    _SHOW_GIT = show_git
+    _DRY_RUN = dry_run
+
 
 def set_verbosity(quiet=False, verbose=False, assume_yes=False):
     global _QUIET, _VERBOSE, _ASSUME_YES

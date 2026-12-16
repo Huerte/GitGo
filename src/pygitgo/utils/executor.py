@@ -1,15 +1,97 @@
 from pygitgo.utils import cli_io
 from pygitgo.utils.cli_io import error, info, success, warning, confirm, danger, ok_mark, fail_mark
-from pygitgo.exceptions import GitCommandError
+from pygitgo.exceptions import GitCommandError, GitGoError
+from pygitgo.utils.git_commands import format_command, is_read_only
 from yaspin import yaspin
 import subprocess
 import os
 import re
 
 
-def run_command(command, return_complete=False, loading_msg=None, ok_text=None, err_text=None, extra_env=None):
+def _is_git(command):
+    return isinstance(command, list) and bool(command) and command[0] == "git"
+
+
+# Git writes paths and commit messages as UTF-8. Decoding them with the Windows
+# code page turns 'café' into 'cafÃ©', and GitGo then writes into a folder that
+# does not exist.
+GIT_OUTPUT = {"encoding": "utf-8", "errors": "replace"}
+
+
+def _use_english_messages(env):
+    """GitGo matches on Git's messages, so they must not be translated.
+
+    Only the message language changes. LC_ALL would override LC_MESSAGES, so its
+    value moves to LC_CTYPE, which keeps the user's encoding for paths and hooks.
+    """
+    lc_all = env.pop("LC_ALL", None)
+    if lc_all:
+        env["LC_CTYPE"] = lc_all
+    env["LC_MESSAGES"] = "C"
+    env["LANGUAGE"] = "C"
+
+
+_PROGRAM = re.compile(r"""^\s*(?:"([^"]+)"|'([^']+)'|(\S+))""")
+
+
+def _talks_to_remote(command):
+    if not _is_git(command):
+        return False
+    args = list(command[1:])
+    while args and args[0] in ("--no-optional-locks", "-c", "-C"):
+        del args[: 1 if args[0] == "--no-optional-locks" else 2]
+    if not args:
+        return False
+    if args[0] == "remote":
+        return args[1:2] in (["show"], ["update"])
+    return args[0] in ("push", "pull", "fetch", "ls-remote", "clone", "submodule")
+
+
+def batch_ssh_command(env, configured, options="-o BatchMode=yes"):
+    """The GIT_SSH_COMMAND that makes SSH non-interactive, or None to leave SSH alone.
+
+    Follows Git's precedence: GIT_SSH_COMMAND, then core.sshCommand, then GIT_SSH.
+    Options are only added to OpenSSH. plink and wrapper scripts may not accept '-o'.
+    """
+    command = env.get("GIT_SSH_COMMAND") or configured
+    if not command:
+        if env.get("GIT_SSH"):
+            return None  # setting GIT_SSH_COMMAND would override it
+        command = "ssh"
+
+    match = _PROGRAM.match(command)
+    if not match:
+        return None
+    program = next(group for group in match.groups() if group)
+    name = re.split(r"[\\/]", program)[-1].lower()
+    if name not in ("ssh", "ssh.exe"):
+        return None
+    return f"{command} {options}"
+
+
+def _configured_ssh_command(env, cwd):
+    if env.get("GIT_SSH_COMMAND"):
+        return ""
+    try:
+        result = subprocess.run(
+            ["git", "config", "--get", "core.sshCommand"],
+            capture_output=True, text=True, stdin=subprocess.DEVNULL, env=env, cwd=cwd,
+            **GIT_OUTPUT,
+        )
+    except OSError:
+        return ""
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def run_command(command, return_complete=False, loading_msg=None, ok_text=None, err_text=None, extra_env=None, cwd=None):
 
     import sys
+    if (cli_io._DRY_RUN or cli_io._SHOW_GIT) and not is_read_only(command):
+        if cli_io._DRY_RUN:
+            raise GitGoError(f"Refusing to run '{format_command(command)}' during a dry run.")
+        if _is_git(command):
+            cli_io.safe_print(f"$ {format_command(command)}", file=sys.stderr)
+
     kwargs = {"text": loading_msg}
     if sys.stdout.isatty():
         kwargs["color"] = "cyan"
@@ -21,11 +103,20 @@ def run_command(command, return_complete=False, loading_msg=None, ok_text=None, 
     try:
         env = os.environ.copy()
         env["GIT_TERMINAL_PROMPT"] = "0"
-        base_ssh_cmd = env.get("GIT_SSH_COMMAND", "ssh")
-        env["GIT_SSH_COMMAND"] = f"{base_ssh_cmd} -o BatchMode=yes"
+        if _talks_to_remote(command):
+            ssh_command = batch_ssh_command(env, _configured_ssh_command(env, cwd))
+            if ssh_command:
+                env["GIT_SSH_COMMAND"] = ssh_command
+
+        if _is_git(command):
+            _use_english_messages(env)
 
         if extra_env:
             env.update(extra_env)
+
+        run_kwargs = {} if cwd is None else {"cwd": cwd}
+        if _is_git(command):
+            run_kwargs.update(GIT_OUTPUT)
 
         if cli_io._VERBOSE:
             cmd_str = " ".join(command) if isinstance(command, list) else command
@@ -39,6 +130,7 @@ def run_command(command, return_complete=False, loading_msg=None, ok_text=None, 
                 text=True,
                 stdin=subprocess.DEVNULL,
                 env=env,
+                **run_kwargs,
             )
         except KeyboardInterrupt:
             if spinner:
@@ -79,6 +171,12 @@ def run_command(command, return_complete=False, loading_msg=None, ok_text=None, 
             else:
                 stderr = f"Failed to run '{cmd_name}': {e}"
 
+        if _is_git(command) and "index.lock" in stderr and "File exists" in stderr:
+            stderr = (
+                "Another Git command is using this repository, or one crashed and left a lock file behind.\n"
+                "Wait a moment and try again. If it keeps happening, run 'gitgo doctor'."
+            )
+
         if cli_io._VERBOSE:
             print(f"[DEBUG] Command failed with exit code: {returncode}")
             if stderr:
@@ -94,13 +192,13 @@ def run_command(command, return_complete=False, loading_msg=None, ok_text=None, 
             repo_path = path_match.group(1) if path_match else os.getcwd()
 
             info(f"Folder to trust: {repo_path}")
-            if confirm("Trust this folder and allow Git commands to run in it? (y/n): "):
+            if confirm("Trust this folder and allow Git commands to run in it? (y/n): ", allow_yes=False):
                 info("Running security fix...")
                 fix_command = ["git", "config", "--global", "--add", "safe.directory", repo_path]
                 try:
                     subprocess.run(fix_command, check=True)
                     success("Directory trusted. Retrying command...")
-                    return run_command(command, return_complete, loading_msg=loading_msg)
+                    return run_command(command, return_complete, loading_msg=loading_msg, extra_env=extra_env, cwd=cwd)
                 except OSError as fix_err:
                     error(f"Failed to apply fix: {fix_err}")
             else:
@@ -109,10 +207,8 @@ def run_command(command, return_complete=False, loading_msg=None, ok_text=None, 
         raise GitCommandError(command, stderr=stderr, returncode=returncode)
 
 
-def run_stdout(command, **kwargs):
-    """Run a command with return_complete=True and return raw stdout without stripping."""
-    kwargs["return_complete"] = True
-    result = run_command(command, **kwargs)
+def extract_stdout(result):
+    """Return raw stdout from a CompletedProcess or string mock."""
     return result.stdout if hasattr(result, "stdout") else str(result)
 
 

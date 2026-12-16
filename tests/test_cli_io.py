@@ -53,6 +53,15 @@ def test_banner(mocker):
     assert mock_print.call_count >= 4
 
 
+def test_assume_yes_does_not_answer_prompts_that_opt_out(monkeypatch):
+    from pygitgo.utils import cli_io
+
+    monkeypatch.setattr(cli_io, "_ASSUME_YES", True)
+    monkeypatch.setattr(cli_io, "has_terminal", lambda secret=False: False)
+    assert cli_io.confirm("ok? ") is True
+    assert cli_io.confirm("trust? ", allow_yes=False) is False
+
+
 def test_banner_non_tty_prints_plain_line(mocker):
     mock_print = mocker.patch("builtins.print")
     mocker.patch("sys.stdout.isatty", return_value=False)

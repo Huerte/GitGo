@@ -114,7 +114,7 @@ def test_undo_link_refuses_multi_commit_pushed_repo(git_env, monkeypatch):
     assert git("rev-parse", "HEAD", cwd=work) == before_head
 
 
-def test_undo_link_refuses_single_pushed_commit(git_env, monkeypatch):
+def test_undo_link_after_push_removes_remote_and_keeps_commit(git_env, monkeypatch):
     remote = git_env / "remote.git"
     git("init", "--bare", "-q", str(remote))
 
@@ -130,11 +130,30 @@ def test_undo_link_refuses_single_pushed_commit(git_env, monkeypatch):
     monkeypatch.chdir(work)
     set_answer(monkeypatch, "y")
 
-    with pytest.raises(GitGoError, match="already on the remote"):
-        undo_link()
+    assert undo_link() is True
 
-    assert git("remote", "get-url", "origin", cwd=work) == str(remote)
+    assert git("remote", cwd=work) == ""
     assert git("rev-parse", "HEAD", cwd=work) == before_head
+    assert git("rev-parse", "main", cwd=remote) == before_head
+
+
+def test_selective_stage_treats_brackets_literally(git_env, monkeypatch):
+    from pygitgo.commands.staging import selective_stage
+
+    work = git_env / "work"
+    (work / "app").mkdir(parents=True)
+    git("init", "-q", "-b", "main", cwd=work)
+    for name in ("[id].txt", "i.txt"):
+        (work / "app" / name).write_text("v1\n", encoding="utf-8")
+    git("add", "-A", cwd=work)
+    git("commit", "-qm", "first", cwd=work)
+    for name in ("[id].txt", "i.txt"):
+        (work / "app" / name).write_text("v2\n", encoding="utf-8")
+    monkeypatch.chdir(work)
+
+    selective_stage(["app/[id].txt"])
+
+    assert git("diff", "--cached", "--name-only", cwd=work) == "app/[id].txt"
 
 
 def test_undo_link_unborn_repo_removes_remote(git_env, monkeypatch):

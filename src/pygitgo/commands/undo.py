@@ -1,3 +1,4 @@
+from pygitgo.utils.repo_context import push_remote_for
 from pygitgo.utils.cli_io import success, warning, info, confirm, danger, banner, write
 from pygitgo.commands.git_branch import get_current_branch
 from pygitgo.exceptions import GitCommandError, GitGoError
@@ -23,12 +24,13 @@ def undo_commit(local_only=False):
             "Use 'git reset --merge ORIG_HEAD' or 'git revert -m 1 HEAD' with plain git."
         )
 
-    if not local_only:
-        try:
-            run_command(["git", "merge-base", "--is-ancestor", "HEAD", "@{u}"])
-        except GitCommandError:
-            pass
-        else:
+    try:
+        run_command(["git", "merge-base", "--is-ancestor", "HEAD", "@{u}"])
+    except GitCommandError:
+        pushed = False
+    else:
+        pushed = True
+        if not local_only:
             last_commit = run_command(["git", "log", "-1", "--format=%h %s"]).strip()
             raise GitGoError(
                 f"That commit ({last_commit}) is already on the remote.\n"
@@ -43,6 +45,10 @@ def undo_commit(local_only=False):
             run_command(["git", "update-ref", "-d", "HEAD"], loading_msg="Undoing initial commit...", ok_text="Initial commit undone. Files are back to staged.")
         except GitCommandError as e:
             raise GitGoError(f"Undo failed. Details: {e}")
+
+    if pushed:
+        warning("That commit is still on the remote, so your next push will be rejected.")
+        info("Running 'gitgo pull' will bring the commit back.", required=True)
     return True
 
 
@@ -161,15 +167,9 @@ def undo_link():
             "  git remote remove origin"
         )
 
-    if commit_count == 1 and remote_refs:
-        raise GitGoError(
-            "The initial commit is already on the remote.\n"
-            "'undo link' does not reset commits that exist on a remote. Nothing was changed.\n"
-            "To remove only the remote, run:\n"
-            "  git remote remove origin"
-        )
+    reset_commit = commit_count == 1 and not remote_refs
 
-    if commit_count == 1:
+    if reset_commit:
         try:
             last_commit = run_command(["git", "log", "-1", "--format=%h %s"]).strip()
         except GitCommandError:
@@ -181,6 +181,9 @@ def undo_link():
             return False
     else:
         warning(f"This will remove remote 'origin' ({remote_url}).")
+        if remote_refs:
+            info("The initial commit is already on the remote, so it will be kept.")
+            info("Nothing is deleted from the remote.")
         if not confirm("Remove remote 'origin'? (y/n): ", destructive=True):
             info("Canceled. Nothing was changed.")
             return False
@@ -194,7 +197,7 @@ def undo_link():
     except GitCommandError as e:
         raise GitGoError(f"Could not remove remote 'origin': {e.stderr or e}")
 
-    if commit_count == 1:
+    if reset_commit:
         try:
             run_command(
                 ["git", "update-ref", "-d", "HEAD"],
@@ -219,11 +222,13 @@ def undo_push():
     except GitCommandError as e:
         raise GitGoError(f"Could not determine the current branch: {e}")
 
+    remote = push_remote_for(branch)
+
     try:
-        unpushed = int(run_command(["git", "rev-list", "--count", f"origin/{branch}..HEAD"]).strip() or 0)
-        behind = int(run_command(["git", "rev-list", "--count", f"HEAD..origin/{branch}"]).strip() or 0)
+        unpushed = int(run_command(["git", "rev-list", "--count", f"{remote}/{branch}..HEAD"]).strip() or 0)
+        behind = int(run_command(["git", "rev-list", "--count", f"HEAD..{remote}/{branch}"]).strip() or 0)
     except (GitCommandError, ValueError):
-        raise GitGoError(f"Could not compare with 'origin/{branch}'. Has this branch been pushed yet?")
+        raise GitGoError(f"Could not compare with '{remote}/{branch}'. Has this branch been pushed yet?")
 
     if unpushed > 0:
         raise GitGoError(
@@ -254,7 +259,7 @@ def undo_push():
 
     try:
         run_command(
-            ["git", "push", "--force-with-lease", "origin", branch],
+            ["git", "push", "--force-with-lease", remote, branch],
             loading_msg=f"Force-pushing reverted state to '{branch}'...",
             ok_text=f"Last push reverted. Remote '{branch}' is back to the previous commit."
         )
@@ -263,13 +268,17 @@ def undo_push():
     except GitCommandError as e:
         warning("Local and remote have diverged!")
         warning("The local commit was reverted, but force-pushing to the remote failed.")
-        warning(f"To recover, run manually: git push --force-with-lease origin {branch}")
+        warning(f"To recover, run manually: git push --force-with-lease {remote} {branch}")
         raise GitGoError(f"Force-push failed: {e}")
 
 
 def undo_operation(args):
     ensure_inside_git_repository()
     action = args.action
+    if action is None:
+        from pygitgo.commands.history import undo_last
+        undo_last()
+        return
 
     success_flag = False
     if action == "commit":

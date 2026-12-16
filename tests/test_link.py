@@ -151,7 +151,7 @@ def test_link_keyboard_interrupt_during_commit(mocker):
     mocker.patch("pygitgo.commands.link.check_connection", return_value=False)
     mocker.patch("pygitgo.commands.link.git_init", return_value=True)
     mocker.patch("pygitgo.commands.link.git_commit", side_effect=KeyboardInterrupt())
-    mock_warning = mocker.patch("pygitgo.commands.link.warning")
+    mock_warning = mocker.patch("pygitgo.utils.interrupt.warning")
     mock_cleanup = mocker.patch("pygitgo.commands.link._link_interrupt_cleanup")
 
     with pytest.raises(SystemExit) as exc_info:
@@ -204,7 +204,7 @@ def test_link_existing_repo_failure(mocker):
 
 def test_link_interrupt_cleanup_exceptions(mocker):
     mocker.patch("pygitgo.commands.link.run_command", side_effect=GitCommandError(["merge", "--abort"]))
-    mocker.patch("shutil.rmtree", side_effect=Exception("rmtree failed"))
+    mocker.patch("shutil.rmtree", side_effect=OSError("rmtree failed"))
     fake_warning = mocker.patch("pygitgo.commands.link.warning")
     _link_interrupt_cleanup("https://url.git", True, False, True)
     fake_warning.assert_any_call("Could not auto-remove '.git' folder.")

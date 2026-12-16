@@ -69,12 +69,12 @@ def test_load_state_specific_id(mocker):
     mocker.patch("pygitgo.commands.state.all_save_state", return_value=save_states)
     mocker.patch("pygitgo.commands.state.validate_state_id", return_value=True)
     fake_apply = mocker.patch("pygitgo.commands.state.git_stash_apply", return_value=True)
-    fake_success = mocker.patch("pygitgo.commands.state.success")
+    fake_banner = mocker.patch("pygitgo.commands.state.banner")
 
     load_state("1")
 
     fake_apply.assert_called_once_with(stash_id="0")
-    fake_success.assert_called_once_with("State 'msg' restored.")
+    fake_banner.assert_called_once_with("Restored state 'msg'.")
 
 def test_load_state_invalid_id(mocker):
     save_states = [{"id": 1, "ref": "stash@{0}", "date": "date", "message": "msg", "stash_index": 0}]
@@ -99,12 +99,12 @@ def test_load_state_no_args(mocker):
     mocker.patch("pygitgo.commands.state.all_save_state", return_value=save_states)
     mocker.patch("pygitgo.commands.state.ask_state_id", return_value="2")
     fake_apply = mocker.patch("pygitgo.commands.state.git_stash_apply", return_value=True)
-    fake_success = mocker.patch("pygitgo.commands.state.success")
+    fake_banner = mocker.patch("pygitgo.commands.state.banner")
 
     load_state()
 
     fake_apply.assert_called_once_with(stash_id="0")
-    fake_success.assert_called_once_with("State 'msg2' restored.")
+    fake_banner.assert_called_once_with("Restored state 'msg2'.")
 
 def test_save_state_no_args(mocker):
     mocker.patch("pygitgo.commands.state.run_command", return_value="M file")
@@ -112,12 +112,12 @@ def test_save_state_no_args(mocker):
         "pygitgo.commands.state.git_stash_push",
         return_value=True
     )
-    fake_success = mocker.patch("pygitgo.commands.state.success")
+    fake_banner = mocker.patch("pygitgo.commands.state.banner")
 
     save_state()
 
     fake_push.assert_called_once_with(label="Auto-Save")
-    fake_success.assert_called_once_with("State 'Auto-Save' saved.")
+    fake_banner.assert_called_once_with("Saved state 'Auto-Save'.")
 
 def test_save_state_with_name(mocker):
     mocker.patch("pygitgo.commands.state.run_command", return_value="M file")
@@ -125,12 +125,12 @@ def test_save_state_with_name(mocker):
         "pygitgo.commands.state.git_stash_push",
         return_value=True
     )
-    fake_success = mocker.patch("pygitgo.commands.state.success")
+    fake_banner = mocker.patch("pygitgo.commands.state.banner")
 
     save_state("My-State")
 
     fake_push.assert_called_once_with(label="My-State")
-    fake_success.assert_called_once_with("State 'My-State' saved.")
+    fake_banner.assert_called_once_with("Saved state 'My-State'.")
 
 def test_delete_state_all_confirm(mocker):
     mocker.patch("pygitgo.commands.state.confirm", return_value=True)

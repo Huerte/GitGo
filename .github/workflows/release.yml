@@ -10,8 +10,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.8", "3.12"]
+        include:
+          - { os: ubuntu-24.04, python-version: "3.8" }
+          - { os: ubuntu-latest, python-version: "3.12" }
+          - { os: windows-latest, python-version: "3.8" }
+          - { os: windows-latest, python-version: "3.12" }
+          - { os: macos-latest, python-version: "3.8" }
+          - { os: macos-latest, python-version: "3.12" }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -81,12 +86,19 @@ jobs:
         run: python -m pip install .[dev]
 
       - name: Build executable with PyInstaller
-        run: pyinstaller --onefile --name gitgo src/pygitgo/main.py
+        run: pyinstaller --onefile --name gitgo --collect-submodules pygitgo.commands src/pygitgo/main.py
 
       - name: Smoke-test Windows executable
         run: |
           .\dist\gitgo.exe --version
           .\dist\gitgo.exe --help
+          # --version and --help import no command module, so run some that do.
+          foreach ($cmd in @(@("log"), @("state", "list"), @("tag"))) {
+            $out = & .\dist\gitgo.exe @cmd 2>&1 | Out-String
+            Write-Host $out
+            if ($out -match "ModuleNotFoundError") { throw "gitgo $cmd is missing a module" }
+          }
+          exit 0
 
       - name: Upload executable to GitHub Release
         uses: softprops/action-gh-release@v2

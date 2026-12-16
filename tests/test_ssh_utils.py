@@ -1,5 +1,5 @@
 from pygitgo.auth.ssh_utils import (
-    ensure_github_known_host, ensure_known_host, check_connection, get_github_username,
+    ensure_known_host, check_connection, get_github_username,
     generate_ssh_key, convert_https_to_ssh, is_ssh_url,
     _try_ssh_add, ensure_ssh_agent
 )
@@ -17,7 +17,7 @@ def fake_home(tmp_path, monkeypatch):
 
 def test_known_host_writes_pinned_keys_without_network(fake_home, mocker):
     fake_run = mocker.patch("pygitgo.auth.ssh_utils.run_command")
-    ensure_github_known_host()
+    ensure_known_host()
     fake_run.assert_not_called()
     text = (fake_home / ".ssh" / "known_hosts").read_text()
     for key_type, body in GITHUB_HOST_KEYS:
@@ -25,9 +25,9 @@ def test_known_host_writes_pinned_keys_without_network(fake_home, mocker):
 
 
 def test_known_host_is_idempotent(fake_home):
-    ensure_github_known_host()
+    ensure_known_host()
     first = (fake_home / ".ssh" / "known_hosts").read_text()
-    ensure_github_known_host()
+    ensure_known_host()
     assert (fake_home / ".ssh" / "known_hosts").read_text() == first
 
 
@@ -36,7 +36,7 @@ def test_known_host_only_adds_missing_types_and_keeps_other_hosts(fake_home):
     ssh.mkdir()
     ed = GITHUB_HOST_KEYS[0]
     (ssh / "known_hosts").write_text(f"other.example ssh-rsa AAAA\ngithub.com {ed[0]} {ed[1]}")
-    ensure_github_known_host()
+    ensure_known_host()
     text = (ssh / "known_hosts").read_text()
     assert text.count(f"github.com {ed[0]}") == 1
     assert "other.example ssh-rsa AAAA" in text
@@ -47,7 +47,7 @@ def test_known_host_substring_does_not_count_as_present(fake_home):
     ssh = fake_home / ".ssh"
     ssh.mkdir()
     (ssh / "known_hosts").write_text("notgithub.com.evil.example ssh-ed25519 AAAA\n")
-    ensure_github_known_host()
+    ensure_known_host()
     assert "github.com ssh-ed25519 AAAAC3" in (ssh / "known_hosts").read_text()
 
 
@@ -60,7 +60,7 @@ def test_known_host_recognises_hashed_entries(fake_home):
     ssh.mkdir()
     lines = "".join(f"{hashed} {t} {b}\n" for t, b in GITHUB_HOST_KEYS)
     (ssh / "known_hosts").write_text(lines)
-    ensure_github_known_host()
+    ensure_known_host()
     assert (ssh / "known_hosts").read_text() == lines
 
 
@@ -75,7 +75,7 @@ def test_other_hosts_fall_back_to_keyscan_with_warning(fake_home, mocker):
 
 
 def test_check_connection_success(mocker):
-    mocker.patch("pygitgo.auth.ssh_utils.ensure_github_known_host")
+    mocker.patch("pygitgo.auth.ssh_utils.ensure_known_host")
     mocker.patch("pygitgo.auth.ssh_utils._get_github_ssh_response", return_value=("Hi user! You've successfully authenticated.", False, None))
 
     mock_spinner = mocker.MagicMock()
@@ -88,7 +88,7 @@ def test_check_connection_success(mocker):
 
 
 def test_check_connection_failure(mocker):
-    mocker.patch("pygitgo.auth.ssh_utils.ensure_github_known_host")
+    mocker.patch("pygitgo.auth.ssh_utils.ensure_known_host")
     mocker.patch("pygitgo.auth.ssh_utils._get_github_ssh_response", return_value=("Permission denied.", False, None))
 
     mock_spinner = mocker.MagicMock()

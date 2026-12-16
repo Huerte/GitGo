@@ -147,7 +147,7 @@ def test_push_keyboard_interrupt_no_changes_made(mocker):
     mocker.patch("pygitgo.commands.push.git_commit", side_effect=KeyboardInterrupt)
     fake_run = mocker.patch("pygitgo.commands.push.run_command")
     fake_run.return_value = "initial_hash" 
-    fake_warning = mocker.patch("pygitgo.commands.push.warning")
+    fake_warning = mocker.patch("pygitgo.utils.interrupt.warning")
     mocker.patch("pygitgo.commands.push.info")
 
     fake_run.side_effect = lambda cmd, *a, **kw: "" if cmd == ["git", "status", "--porcelain"] else "initial_hash"
@@ -165,7 +165,7 @@ def test_push_keyboard_interrupt_commit_made(mocker):
     mocker.patch("pygitgo.commands.push.git_push", side_effect=KeyboardInterrupt)
     
     mocker.patch("pygitgo.commands.push.get_head_sha", side_effect=["old_hash", "new_hash"])
-    fake_warning = mocker.patch("pygitgo.commands.push.warning")
+    fake_warning = mocker.patch("pygitgo.utils.interrupt.warning")
     fake_info = mocker.patch("pygitgo.commands.push.info")
 
     args = Namespace(branch=None, message="Commit message", new=False, select=False)

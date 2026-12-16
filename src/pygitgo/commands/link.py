@@ -7,7 +7,7 @@ from pygitgo.exceptions import GitCommandError, GitGoError
 from pygitgo.utils.validators import validate_repo_url
 from pygitgo.utils.config import get_default_branch
 from pygitgo.utils.executor import run_command
-import sys
+from pygitgo.utils.interrupt import exit_interrupted
 
 
 def _link_interrupt_cleanup(repo_url, initialized, committed, remote_added):
@@ -29,7 +29,6 @@ def _link_interrupt_cleanup(repo_url, initialized, committed, remote_added):
     if initialized:
         try:
             import shutil
-            import os
             shutil.rmtree(".git")
             success("Local Git repository config removed. Files are untouched.")
         except OSError:
@@ -79,7 +78,7 @@ def link_core(repo_url, commit_message, silent=False, already_initialized=False,
 
             confirm_remote_link(ok_text="Remote linked to existing repository.")
             info("Ready to push with: gitgo push <branch> 'your message'")
-            return
+            return False
 
         commit_made = git_commit(commit_message, loading_msg="Creating initial commit...", ok_text="Initial commit created.", allow_sensitive=allow_sensitive)
         if commit_made:
@@ -129,13 +128,12 @@ def link_core(repo_url, commit_message, silent=False, already_initialized=False,
         if not silent:
             banner(f"Linked to {repo_url}.")
             write()
-            info("Run 'gitgo undo link' to remove the remote and undo the initial commit.")
+            info("Run 'gitgo undo link' to remove the remote. Pushed commits are kept.")
+
+        return has_commits
 
     except KeyboardInterrupt:
-        write()
-        warning("Link interrupted (Ctrl+C).")
-        _link_interrupt_cleanup(repo_url, initialized, committed, remote_added)
-        sys.exit(130)
+        exit_interrupted("Link interrupted (Ctrl+C).", _link_interrupt_cleanup, repo_url, initialized, committed, remote_added)
 
 
 def link_operation(args):

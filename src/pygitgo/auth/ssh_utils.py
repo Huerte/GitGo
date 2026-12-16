@@ -80,11 +80,6 @@ def ensure_known_host(host: str = "github.com"):
         warning(f"Could not automatically add {host} to known_hosts. You might be prompted.")
 
 
-# Keep the old name so existing callers do not break.
-def ensure_github_known_host():
-    ensure_known_host("github.com")
-
-
 def _get_ssh_response(host: str = "github.com"):
     """Test SSH connectivity to the given host."""
     try:
@@ -303,22 +298,6 @@ def remove_ssh_config_block():
             config.write_text(_strip_config_block(text))
     except OSError:
         pass
-
-
-def is_agent_loaded(key_path: Path) -> bool:
-    """Return True if the given key is currently loaded in the SSH agent."""
-    try:
-        result = subprocess.run(
-            ["ssh-add", "-l"],
-            capture_output=True, text=True, timeout=5,
-        )
-        if result.returncode == 0 and result.stdout:
-            # Check by key file path or by fingerprint presence.
-            key_str = str(key_path)
-            return key_str in result.stdout
-        return False
-    except Exception:
-        return False
 
 
 def generate_ssh_key(email):

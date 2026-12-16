@@ -5,7 +5,6 @@ from pygitgo.commands.git_core import (
     git_push,
     ensure_inside_git_repository,
     is_git_repository,
-    has_local_changes,
     is_rebase_in_progress,
     has_any_commits,
     get_recent_commits,
@@ -128,9 +127,9 @@ def test_git_commit_default_runs_git_add(mocker):
     assert add_call == ["git", "add", "-A"]
 
 def test_abort_pull_conflict_active_rebase(mocker):
-    mocker.patch("pathlib.Path.exists", return_value=True)
+    mocker.patch("pygitgo.commands.git_core.is_rebase_in_progress", return_value=True)
     mocker.patch("pygitgo.utils.cli_io.confirm", return_value=True)
-    fake_run = mocker.patch("pygitgo.utils.executor.run_command")
+    fake_run = mocker.patch("pygitgo.commands.git_core.run_command")
     
     result = abort_pull_conflict()
     
@@ -141,12 +140,12 @@ RECORD = {"branch": "main", "pre": "aaa111", "post": "bbb222"}
 
 
 def test_abort_pull_conflict_no_rebase(mocker):
-    mocker.patch("pathlib.Path.exists", return_value=False)
+    mocker.patch("pygitgo.commands.git_core.is_rebase_in_progress", return_value=False)
     mocker.patch("pygitgo.utils.cli_io.confirm", return_value=True)
     mocker.patch("pygitgo.commands.git_branch.get_current_branch", return_value="main")
     mocker.patch("pygitgo.commands.git_core.read_pull_record", return_value=dict(RECORD))
     mocker.patch("pygitgo.commands.git_core.clear_pull_record")
-    fake_run = mocker.patch("pygitgo.utils.executor.run_command", side_effect=["bbb222", "", "0"])
+    fake_run = mocker.patch("pygitgo.commands.git_core.run_command", side_effect=["bbb222", "", "0"])
 
     result = abort_pull_conflict()
 
@@ -167,16 +166,6 @@ def test_is_git_repository(mocker):
 
     mocker.patch("pygitgo.commands.git_core.run_command", side_effect=GitCommandError(["cmd"]))
     assert is_git_repository() is False
-
-def test_has_local_changes(mocker):
-    mocker.patch("pygitgo.commands.git_core.run_command", return_value="M test.py")
-    assert has_local_changes() is True
-
-    mocker.patch("pygitgo.commands.git_core.run_command", return_value="")
-    assert has_local_changes() is False
-
-    mocker.patch("pygitgo.commands.git_core.run_command", side_effect=GitCommandError(["cmd"]))
-    assert has_local_changes() is False
 
 def test_is_rebase_in_progress(mocker):
     def mock_exists(self):
@@ -256,52 +245,52 @@ def test_git_push_other_error(mocker):
     assert "Push failed: unknown failure" in str(ex.value)
 
 def test_abort_pull_conflict_active_rebase_decline(mocker):
-    mocker.patch("pathlib.Path.exists", return_value=True)
+    mocker.patch("pygitgo.commands.git_core.is_rebase_in_progress", return_value=True)
     mocker.patch("pygitgo.utils.cli_io.confirm", return_value=False)
     assert abort_pull_conflict() is False
 
 def test_abort_pull_conflict_active_rebase_error(mocker):
-    mocker.patch("pathlib.Path.exists", return_value=True)
+    mocker.patch("pygitgo.commands.git_core.is_rebase_in_progress", return_value=True)
     mocker.patch("pygitgo.utils.cli_io.confirm", return_value=True)
-    mocker.patch("pygitgo.utils.executor.run_command", side_effect=GitCommandError(["cmd"], stderr="abort error"))
+    mocker.patch("pygitgo.commands.git_core.run_command", side_effect=GitCommandError(["cmd"], stderr="abort error"))
     with pytest.raises(GitGoError):
         abort_pull_conflict()
 
 def test_abort_pull_conflict_no_record(mocker):
-    mocker.patch("pathlib.Path.exists", return_value=False)
+    mocker.patch("pygitgo.commands.git_core.is_rebase_in_progress", return_value=False)
     mocker.patch("pygitgo.commands.git_core.read_pull_record", return_value=None)
-    mock_info = mocker.patch("pygitgo.utils.cli_io.info")
+    mock_info = mocker.patch("pygitgo.commands.git_core.info")
     assert abort_pull_conflict() is False
     mock_info.assert_called_once_with("Nothing to undo. GitGo has no record of a completed pull in this repository.")
 
 def test_abort_pull_conflict_branch_error(mocker):
-    mocker.patch("pathlib.Path.exists", return_value=False)
+    mocker.patch("pygitgo.commands.git_core.is_rebase_in_progress", return_value=False)
     mocker.patch("pygitgo.commands.git_core.read_pull_record", return_value=dict(RECORD))
     mocker.patch("pygitgo.commands.git_branch.get_current_branch", side_effect=GitCommandError(["cmd"]))
     with pytest.raises(GitGoError):
         abort_pull_conflict()
 
 def test_abort_pull_conflict_wrong_branch(mocker):
-    mocker.patch("pathlib.Path.exists", return_value=False)
+    mocker.patch("pygitgo.commands.git_core.is_rebase_in_progress", return_value=False)
     mocker.patch("pygitgo.commands.git_core.read_pull_record", return_value=dict(RECORD))
     mocker.patch("pygitgo.commands.git_branch.get_current_branch", return_value="feature")
     with pytest.raises(GitGoError, match="last pull was on 'main'"):
         abort_pull_conflict()
 
 def test_abort_pull_conflict_head_moved(mocker):
-    mocker.patch("pathlib.Path.exists", return_value=False)
+    mocker.patch("pygitgo.commands.git_core.is_rebase_in_progress", return_value=False)
     mocker.patch("pygitgo.commands.git_core.read_pull_record", return_value=dict(RECORD))
     mocker.patch("pygitgo.commands.git_branch.get_current_branch", return_value="main")
-    mocker.patch("pygitgo.utils.executor.run_command", return_value="zzz999")
+    mocker.patch("pygitgo.commands.git_core.run_command", return_value="zzz999")
     with pytest.raises(GitGoError, match="has moved since the last pull"):
         abort_pull_conflict()
 
 def test_abort_pull_conflict_reset_error(mocker):
-    mocker.patch("pathlib.Path.exists", return_value=False)
+    mocker.patch("pygitgo.commands.git_core.is_rebase_in_progress", return_value=False)
     mocker.patch("pygitgo.commands.git_branch.get_current_branch", return_value="main")
     mocker.patch("pygitgo.commands.git_core.read_pull_record", return_value=dict(RECORD))
     mocker.patch("pygitgo.utils.cli_io.confirm", return_value=True)
-    mocker.patch("pygitgo.utils.executor.run_command", side_effect=[
+    mocker.patch("pygitgo.commands.git_core.run_command", side_effect=[
         "bbb222",
         GitCommandError(["cmd"], stderr="reset error")
     ])

@@ -28,7 +28,7 @@ def test_sync_current_branch_error(mock_get_branch, mock_ensure_inside_git):
 @patch("pygitgo.commands.sync.banner")
 def test_sync_remote_not_exists(mock_banner, mock_push, mock_commit, mock_run_command, mock_get_branch, mock_ensure_inside_git):
     # ls-remote fails -> remote_exists = False
-    mock_run_command.side_effect = GitCommandError(["git", "ls-remote"])
+    mock_run_command.side_effect = GitCommandError(["git", "ls-remote"], returncode=2)
     
     args = Namespace(message="test msg")
     sync_operation(args)
@@ -57,7 +57,7 @@ def test_sync_happy_path_with_message(mock_banner, mock_push, mock_commit, mock_
     assert mock_run_command.call_count == 2
     mock_run_command.assert_any_call(["git", "ls-remote", "--exit-code", "--heads", "origin", "main"])
     mock_run_command.assert_any_call(
-        ["git", "pull", "--rebase", "--autostash", "origin", "main"],
+        ["git", "pull", "--rebase=merges", "--autostash", "origin", "main"],
         loading_msg="Downloading latest updates for 'main'...",
         ok_text="Checked remote.",
         return_complete=True

@@ -44,7 +44,10 @@ def get_main_branch():
     if "HEAD branch:" not in output:
         return default_main_branch
 
-    return output.split("HEAD branch:")[-1].strip().splitlines()[0].strip()
+    name = output.split("HEAD branch:")[-1].strip().splitlines()[0].strip()
+    if name == "(unknown)":  # the remote's HEAD points at a branch it does not have
+        return default_main_branch
+    return name
 
 
 def get_all_branch_names():
@@ -70,6 +73,22 @@ def suggest_branch(text, cutoff=0.7):
         return None
     matches = difflib.get_close_matches(text, get_all_branch_names(), n=1, cutoff=cutoff)
     return matches[0] if matches else None
+
+
+def ensure_push_target(branch, current):
+    """Stop before anything is staged or committed if `branch` cannot be pushed.
+
+    The current branch is always allowed: before its first commit it is unborn,
+    and Git does not list it as existing yet.
+    """
+    if branch == current or is_branch_exist(branch):
+        return
+    lines = [f"Branch '{branch}' does not exist. Nothing was committed or pushed."]
+    suggestion = suggest_branch(branch)
+    if suggestion:
+        lines.append(f"Did you mean '{suggestion}'?")
+    lines.append(f"To create '{branch}' and push to it, run the same command with --new.")
+    raise GitGoError("\n".join(lines))
 
 
 def is_branch_exist(branch):

@@ -1,4 +1,3 @@
-from pygitgo.utils.cli_io import info, warning, write
 from datetime import datetime, timedelta
 from pathlib import Path
 import threading

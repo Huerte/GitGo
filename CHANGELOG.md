@@ -6,28 +6,57 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
-## [Unreleased]
+## [1.12.0] - 2026-12-16
 
 ### Added
 - `gitgo tag` lists local tags and creates lightweight or annotated tags at HEAD. Use `--from-manifest` to read the version from `package.json` or `pyproject.toml`.
 - Added global `-y`/`--yes` to confirm non-destructive prompts in scripts and IDE tasks; destructive prompts still require an interactive terminal.
 - Added `--local-only` to `gitgo undo commit` to allow undoing an already-pushed commit locally when intended.
 - Added `.gitattributes` for consistent line endings across Windows and Unix checkouts.
+- `gitgo completion` adds Tab completion for commands, flags, and branch names in PowerShell, Bash, and Zsh.
+- `gitgo clone` downloads a repository from a URL or a GitHub `owner/repo`, and removes the unfinished folder if canceled.
+- `gitgo jump` with no branch name opens a list of branches to pick from.
+- `gitgo doctor` checks the Git setup and the current repository for common problems and prints how to fix each one.
+- Added `--dry-run` for `push`, `pull`, `sync`, and `jump`, and `--show-git` to print the Git commands a command runs.
+- `gitgo history` lists recent GitGo actions in the repository, and `gitgo undo` with no action reverses the last one when that is safe (push, pull, jump, link).
+- `gitgo status` shows the branch, ahead/behind counts, changed files, any paused merge or rebase, and the command to run next.
+- `gitgo ignore <pattern>...` adds entries to `.gitignore` and offers to untrack files that already match, keeping them on disk.
+- `gitgo resolve` finishes a paused merge, cherry-pick, or revert, and conflicts left by a stash pop, in addition to a rebase. `gitgo resolve --abort` cancels a paused merge, cherry-pick, or revert.
 
 ### Changed
 - Commands that are declined or need confirmation without a terminal now exit with code `3`; `gitgo resolve` exits `0` when no conflict is in progress.
 - `gitgo push` no longer rewrites HTTPS remote URLs to SSH or runs an SSH check on every push; SSH switching now happens behind a prompt in `gitgo link` and `gitgo user login`.
 - Lazy-loaded command modules and `urllib.request`, and removed synchronous network update checks from `--version` and `--ready`.
+- `gitgo push`, `pull`, `sync`, `undo push`, and `jump --sync` use the remote the branch tracks instead of always using `origin`. Push also honors `branch.<name>.pushRemote` and `remote.pushDefault`.
+- Success messages are shorter: a small box in the terminal and one plain line when output is piped, replacing the all-caps banners.
 - Release workflow now runs the test matrix and smoke-tests the built wheel and Windows executable before publishing.
 
 ### Fixed
 - `gitgo undo commit` now refuses merge commits and commits already on the upstream unless `--local-only` is given.
 - `gitgo undo add` now works on an unborn branch with no commits yet.
+- Pressing Ctrl+C during `gitgo jump`, `pull`, or `sync` no longer aborts a rebase that was already paused before the command started.
+- GitGo runs Git with English messages, so error detection works when the system language is not English.
+- Selective staging and conflict resolution treat file names such as `app/[id].tsx` literally.
+- The secret-file check no longer blocks a commit that removes a file such as `.env` from the repository.
+- `gitgo push <branch> <message>` with a branch that does not exist now stops before committing. Previously it committed to the current branch and then failed to push.
+- GitGo now uses the SSH command set in `core.sshCommand` or `GIT_SSH`. Previously it overrode both with plain `ssh`, so a custom key that worked with `git push` was ignored by `gitgo push`.
+- `gitgo jump` now restores your uncommitted changes if the switch fails, for example when the branch is open in another worktree. Previously they were left in a stash without a message.
+- `gitgo jump --sync` merges main into a branch that was already pushed instead of rebasing it. Previously it rewrote the pushed commits and the next push was rejected. `pull` and `sync` keep that merge when they pull.
+- `gitgo jump --sync` with uncommitted changes now undoes a conflicting sync. Previously it could return to the original branch while leaving a rebase half-finished.
+- A remote whose default branch cannot be determined no longer makes GitGo look for a branch named `(unknown)`.
+- `gitgo sync` stops when your uncommitted changes conflict with the pulled commits. Previously it committed and pushed the conflict markers.
+- `gitgo push` and `gitgo sync` refuse to commit while files have unresolved conflicts.
+- `gitgo pull` and `gitgo jump --sync` no longer report success when they stop on a conflict.
+- `gitgo push --select` no longer reports a push when nothing was committed, and `gitgo new` no longer reports a push for an empty folder.
+- `gitgo new` no longer crashes with `FileNotFoundError` right after creating the project folder.
+- Repositories in a folder with non-ASCII characters, such as `C:\Users\José`, work again. GitGo read Git's paths in the wrong encoding, so `push` crashed when ignoring a secret file and history was saved to a stray folder next to the repository.
+- Spinner output no longer raises `UnicodeEncodeError` when output is piped on Windows.
 - `gitgo jump` now checks that you are inside a Git repository before running branch lookups.
 - `gitgo push` with no upstream and local commits now pushes those commits instead of telling you to run `gitgo push` again.
-
-### Fixed
-- `gitgo undo link` now asks for confirmation, refuses repositories with more than one commit or a commit already on a remote, and undoes a single unpushed initial commit cleanly.
+- `gitgo push` and `gitgo sync` stop before committing when the repository has no remote, and `gitgo sync` stops before committing when the remote cannot be reached.
+- `gitgo undo commit --local-only` warns that the commit is still on the remote and the next push will be rejected.
+- A locked repository (`index.lock`) is explained in plain words instead of showing Git's raw error.
+- `gitgo undo link` now asks for confirmation and refuses repositories with more than one commit. It undoes a single unpushed initial commit; if that commit was already pushed, it removes the remote and keeps the commit.
 - `gitgo push`, `gitgo sync`, `gitgo link`, and `gitgo new` now stage the whole repository (`git add -A`), unstage excluded secret files from the repository root, and write `.gitignore` entries at the repository root when run from a subfolder.
 - `gitgo resolve`, `gitgo resolve --abort`, `gitgo undo pull`, and `gitgo jump` now locate Git state files through `git rev-parse` instead of `.git/...` relative to the current directory, fixing subfolder and worktree runs.
 - Interactive prompts now check for an attached terminal and handle closed standard input as a clean error instead of raising `EOFError`.

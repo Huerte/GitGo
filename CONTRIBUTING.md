@@ -193,7 +193,7 @@ Before picking one, clone the repo and read through the [Project Structure](#pro
 | GitLab & Bitbucket SSH | ⭐⭐ | `auth/ssh_utils.py` | The host regex only matches `github.com`. Extend it to cover `gitlab.com` and `bitbucket.org`. |
 | `gitgo status` | ⭐⭐ | New command file | Parse `git status --porcelain` and display staged, unstaged, and untracked files in labeled groups. Handle renamed files and merge conflict markers as edge cases. |
 | `gitgo branch` | ⭐⭐ | New command file | Parse `git branch -a` and list all branches with the current one highlighted. Separate local and remote branches into labeled groups. |
-| Shell completions | ⭐⭐⭐ | New file | Add tab-completion for Bash, Zsh, and Fish using `argcomplete` or hand-written scripts. PowerShell is optional. |
+| Shell completions | ⭐⭐⭐ | New file | Add Fish support to `gitgo completion`, next to the existing PowerShell, Bash, and Zsh scripts. |
 
 If nothing here fits, check the [open issues](https://github.com/Huerte/GitGo/issues) for anything tagged `good first issue`. If you have an idea that isn't listed, open an issue first before writing code.
 
@@ -211,4 +211,3 @@ If you have a question that isn't covered here, open an issue and ask. No questi
 4. Use Git's words: `stash`, `rebase`, `commit`, `branch`, `remote`.
 5. Plain punctuation: periods and colons. No em dashes, no exclamation marks, no all-caps sentences in runtime output.
 6. Comments explain *why*, not *what*.
-7. Avoid filler words in docs, runtime messages, and changelogs: `seamless`, `robust`, `powerful`, `effortless`, `comprehensive`, `streamline`, `leverage`, `utilize`, `ensure that`, `in order to`, `simply`, `just`, `please note`, `make sure to`, `everything you need`. Run `python scripts/slop-check.py` to check.

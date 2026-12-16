@@ -1,6 +1,7 @@
 from pygitgo.utils.update_checker import check_for_updates_background, cached_update_notice
-from pygitgo.utils.cli_io import info, warning, error, write, _highlight_cmd, set_verbosity
+from pygitgo.utils.cli_io import info, warning, error, write, _highlight_cmd, set_verbosity, set_git_modes
 from pygitgo.utils.bootstrap import ensure_first_run_setup
+from pygitgo.utils.journal import recording
 from pygitgo.exceptions import DeclinedError, GitGoError
 import argparse
 from importlib import import_module
@@ -37,6 +38,8 @@ def _add_subcommand(subparsers, name, help, epilog=None, description=None):
         kwargs["description"] = description
     sub = subparsers.add_parser(name, **kwargs)
     sub.add_argument("-y", "--yes", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    sub.add_argument("--show-git", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    sub.add_argument("--dry-run", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     return sub
 
 
@@ -51,6 +54,8 @@ def main():
     parser.add_argument("-r", "--ready", action="store_true", help=argparse.SUPPRESS)
 
     parser.add_argument("-y", "--yes", action="store_true", help="Answer yes to non-destructive confirmation prompts")
+    parser.add_argument("--show-git", action="store_true", help="Print each Git command that changes something as it runs")
+    parser.add_argument("--dry-run", action="store_true", help="Show what push, pull, sync or jump would do, without doing it")
     parser.add_argument("-q", "--quiet", action="store_true", help="Hide all non-error output")
     parser.add_argument("--verbose", action="store_true", help="Enable verbose debug output")
 
@@ -61,10 +66,10 @@ def main():
         subparsers,
         "jump",
         help="Switch to another branch, saving your current work automatically if needed",
-        epilog="Examples:\n  gitgo jump feature/login          Switch to 'feature/login' branch"
+        epilog="Examples:\n  gitgo jump                        Pick a branch from a list\n  gitgo jump feature/login          Switch to 'feature/login' branch"
     )
-    jump_parser.add_argument("--sync", action="store_true", default=None, help="Also pull the latest main into the target branch (rebase). Off by default.")
-    jump_parser.add_argument("branch", help="The name of the branch to jump to")
+    jump_parser.add_argument("--sync", action="store_true", default=None, help="Also bring the latest main into the target branch: rebase, or merge if the branch was already pushed. Off by default.")
+    jump_parser.add_argument("branch", nargs="?", default=None, help="The branch to jump to. Omit to pick from a list")
 
     link_parser = _add_subcommand(
         subparsers,
@@ -166,6 +171,7 @@ def main():
         help="Safely undo mistakes",
         epilog=(
             "Examples:\n"
+            "  gitgo undo              Undo the last GitGo action, if that is safe\n"
             "  gitgo undo commit       Undo your last commit (your files stay safe)\n"
             "  gitgo undo add          Undo 'git add' (files are no longer ready to commit)\n"
             "  gitgo undo changes      DANGER: Throw away all new changes permanently\n"
@@ -178,8 +184,9 @@ def main():
     undo_parser.add_argument("--local-only", action="store_true", help="With 'commit': undo a pushed commit locally without touching the remote")
     undo_parser.add_argument(
         "action",
+        nargs="?",
         choices=["commit", "add", "changes", "link", "push", "pull"],
-        help="What to undo: 'commit', 'add', 'changes' (destructive), 'link', 'push' (destructive), or 'pull'"
+        help="Omit to undo the last GitGo action. Or name what to undo: 'commit', 'add', 'changes' (destructive), 'link', 'push' (destructive), or 'pull'"
     )
 
     pull_parser = _add_subcommand(
@@ -365,7 +372,70 @@ def main():
                         help="Read a version from package.json or pyproject.toml")
     tag_parser.add_argument("-m", "--message", help="Create an annotated tag with this message")
 
+    ignore_parser = _add_subcommand(
+        subparsers, "ignore",
+        help="Add files or patterns to .gitignore, and untrack ones already committed",
+        epilog=(
+            "Examples:\n"
+            "  gitgo ignore '*.log' build/       Ignore log files and the build folder\n"
+            "  gitgo ignore -- -notes.txt        Put -- before a name that starts with a dash"
+        ),
+    )
+    ignore_parser.add_argument("patterns", nargs="+", metavar="PATTERN", help="File, folder, or pattern such as '*.log'")
+
+    _add_subcommand(
+        subparsers, "status",
+        help="Show the branch, changed files, and what to run next",
+    )
+
+    history_parser = _add_subcommand(
+        subparsers, "history",
+        help="Show recent GitGo actions and what 'gitgo undo' would do",
+    )
+    history_parser.add_argument("-n", "--number", type=int, default=15, help="How many actions to show (default: 15)")
+
+    doctor_parser = _add_subcommand(
+        subparsers, "doctor",
+        help="Check your Git setup and this repository for common problems",
+    )
+    doctor_parser.add_argument("--offline", action="store_true", help="Skip the check that connects to the remote")
+
+    clone_parser = _add_subcommand(
+        subparsers, "clone",
+        help="Download a repository (accepts a URL or a GitHub owner/repo)",
+        epilog=(
+            "Examples:\n"
+            "  gitgo clone Huerte/GitGo                          Clone from GitHub, over SSH if your key works\n"
+            "  gitgo clone Huerte/GitGo my-folder                Clone into 'my-folder'\n"
+            "  gitgo clone https://gitlab.com/group/project.git  Clone from any Git URL"
+        ),
+    )
+    clone_parser.add_argument("repository", help="A Git URL, a path, or a GitHub owner/repo")
+    clone_parser.add_argument("folder", nargs="?", default=None, help="Folder to clone into. Defaults to the repository name")
+
+    completion_parser = _add_subcommand(
+        subparsers, "completion",
+        help="Set up Tab completion for PowerShell, Bash, or Zsh",
+    )
+    completion_parser.add_argument(
+        "shell", nargs="?", default=None, choices=["powershell", "bash", "zsh"],
+        help="Print the completion script for this shell. Omit for setup instructions.",
+    )
+
     args = parser.parse_args()
+
+    if args.command == "undo" and args.action is None and (args.permanent or args.local_only):
+        parser.error("--permanent and --local-only need an action, such as 'gitgo undo changes --permanent'")
+
+    dry_run = getattr(args, "dry_run", False)
+    if dry_run and args.command not in ("jump", "pull", "push", "sync"):
+        parser.error("--dry-run works with: jump, pull, push, sync. Nothing was run.")
+    set_git_modes(show_git=getattr(args, "show_git", False), dry_run=dry_run)
+
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure:
+            reconfigure(errors="replace")
 
     set_verbosity(
         quiet=args.quiet,
@@ -391,8 +461,16 @@ def main():
         show_banner()
         return
 
-    ensure_first_run_setup()
-    check_for_updates_background(get_version())
+    # Shells eval this output at startup, so nothing else may print or run first.
+    if args.command == "completion" and not dry_run:
+        from pygitgo.commands.completion import completion_operation
+        completion_operation(parser, args.shell)
+        return
+
+    # doctor has to run when Git is missing, and reports that itself.
+    if not dry_run and args.command != "doctor":
+        ensure_first_run_setup()
+        check_for_updates_background(get_version())
 
     COMMAND_TARGETS = {
         "push": ("pygitgo.commands.push", "push_operation"),
@@ -410,18 +488,26 @@ def main():
         "log": ("pygitgo.commands.log", "log_operation"),
         "sync": ("pygitgo.commands.sync", "sync_operation"),
         "tag": ("pygitgo.commands.tag", "tag_operation"),
+        "ignore": ("pygitgo.commands.ignore", "ignore_operation"),
+        "status": ("pygitgo.commands.status", "status_operation"),
+        "history": ("pygitgo.commands.history", "history_operation"),
+        "doctor": ("pygitgo.commands.doctor", "doctor_operation"),
+        "clone": ("pygitgo.commands.clone", "clone_operation"),
     }
 
     try:
         target = COMMAND_TARGETS.get(args.command)
+        if dry_run:
+            target = ("pygitgo.commands.dry_run", "dry_run_operation")
         if target:
             mod_name, attr_name = target
             handler = getattr(import_module(mod_name), attr_name)
-            if args.command == "init":
-                handler(args, standalone=True)
-            else:
-                handler(args)
-            notice = cached_update_notice(get_version())
+            with recording(None if dry_run else args.command, sys.argv[1:]):
+                if args.command == "init":
+                    handler(args, standalone=True)
+                else:
+                    handler(args)
+            notice = None if dry_run else cached_update_notice(get_version())
             if notice:
                 write()
                 write(notice)

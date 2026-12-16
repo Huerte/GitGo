@@ -110,7 +110,7 @@ def test_get_head_sha(mocker):
 
 def test_git_new_branch_current_branch_fails(mocker):
     mocker.patch("pygitgo.commands.git_branch.run_command", side_effect=GitCommandError(["checkout"]))
-    mocker.patch("pygitgo.commands.git_branch.get_current_branch", side_effect=Exception("failed"))
+    mocker.patch("pygitgo.commands.git_branch.get_current_branch", side_effect=GitCommandError(["branch"]))
     mocker.patch("pygitgo.commands.git_branch.confirm", return_value=True)
     mocker.patch("pygitgo.commands.jump.jump_operation")
     assert git_new_branch("feat") == "feat"

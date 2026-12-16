@@ -1,4 +1,4 @@
-from pygitgo.utils.executor import run_command, run_stdout
+from pygitgo.utils.executor import run_command, extract_stdout
 from pygitgo.exceptions import GitCommandError
 from pygitgo.utils.cli_io import require_terminal, success
 
@@ -40,7 +40,7 @@ def get_changed_files():
     # Don't use the stripped string form: stripping removes the leading space of
     # the first entry (' M file') and shifts every path in that entry by one char.
     try:
-        raw = run_stdout(["git", "status", "--porcelain", "-z"])
+        raw = extract_stdout(run_command(["git", "status", "--porcelain", "-z"], return_complete=True))
     except GitCommandError:
         return []
 
@@ -65,5 +65,5 @@ def display_file_picker(files):
 
 def selective_stage(selected_files):
     for filepath in selected_files:
-        run_command(["git", "add", "--", f":(top){filepath}"])
+        run_command(["git", "add", "--", f":(top,literal){filepath}"])
     success(f"\n{len(selected_files)} file(s) staged for commit.")

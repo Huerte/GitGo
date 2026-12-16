@@ -33,8 +33,8 @@ def test_resolve_success(mock_banner, mock_rebase, mock_run, mock_ensure_git):
 
     mock_ensure_git.assert_called_once()
     assert mock_run.call_count == 2
-    mock_run.assert_any_call(["git", "add", "--", ":(top)a.py"], loading_msg="Staging resolved files...", ok_text="Conflict fixes staged.")
-    mock_run.assert_any_call(["git", "rebase", "--continue"], loading_msg="Finishing sync...", extra_env={"GIT_EDITOR": "true"})
+    mock_run.assert_any_call(["git", "add", "--", ":(top,literal)a.py"], loading_msg="Staging resolved files...", ok_text="Conflict fixes staged.")
+    mock_run.assert_any_call(["git", "rebase", "--continue"], loading_msg="Finishing rebase...", extra_env={"GIT_EDITOR": "true"})
     
     mock_banner.assert_called_once()
 

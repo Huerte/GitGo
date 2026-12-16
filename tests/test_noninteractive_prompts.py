@@ -121,9 +121,10 @@ def test_secret_guard_and_select_picker_refuse_without_terminal(isolated_env):
     (work / "a.txt").write_text("v1\n", encoding="utf-8")
     git("add", "-A", cwd=work, env=env)
     git("commit", "-qm", "init", cwd=work, env=env)
+    git("remote", "add", "origin", str(root / "remote.git"), cwd=work, env=env)
 
     (work / "a.txt").write_text("v2\n", encoding="utf-8")
-    proc_select = run_gitgo(["push", "-s", "pick files"], cwd=work, base_env=env)
+    proc_select =run_gitgo(["push", "-s", "pick files"], cwd=work, base_env=env)
     assert_clean_refusal(proc_select)
     assert git("diff", "--cached", "--name-only", cwd=work, env=env) == ""
 
@@ -158,9 +159,15 @@ def test_state_load_without_id_refuses_without_terminal(isolated_env):
         ["status"],
         ["log"],
         ["tag"],
+        ["ignore", "a.txt"],
+        ["history"],
+        ["clone", "./no-such-repository"],
+        ["doctor", "--offline"],
+        ["undo"],
         ["state", "list"],
         ["resolve"],
         ["config", "get", "default-branch"],
+        ["jump"],
         ["jump", "nonexistent"],
         ["undo", "changes"],
         ["undo", "link"],

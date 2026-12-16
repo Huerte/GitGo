@@ -8,7 +8,6 @@ from . import ssh_utils
 import shutil
 import time
 import sys
-import os
 
 
 
@@ -244,7 +243,7 @@ def logout(clear_identity=None):
     name, email = get_user()
     if name or email:
         if clear_identity is None:
-            clear_identity = confirm(f"Also clear your global Git identity ({name} <{email}>)? (y/n): ")
+            clear_identity = confirm(f"Also clear your global Git identity ({name} <{email}>)? (y/n): ", allow_yes=False)
         if clear_identity:
             for key, label in (("user.name", "username"), ("user.email", "email")):
                 try:
