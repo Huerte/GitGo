@@ -2,7 +2,7 @@ from pygitgo.commands.git_branch import is_branch_exist, get_current_branch
 from pygitgo.utils.colors import YELLOW, CYAN, GREEN, RED, BLUE, RESET
 from pygitgo.exceptions import GitCommandError, GitGoError
 from pygitgo.utils.cli_io import info, write, banner
-from pygitgo.utils.executor import run_command
+from pygitgo.utils.executor import run_command, err_text
 
 def _format_refs(refs):
     """Turn git's %D text into a short coloured label, e.g. (main, origin/main, v1.2)."""
@@ -28,7 +28,7 @@ def _unpushed_hashes(branch):
     upstream = f"{branch}@{{u}}" if branch else "@{u}"
     try:
         out = run_command(["git", "log", "--pretty=format:%h", f"{upstream}..{target}"])
-    except Exception:
+    except GitCommandError:
         return None
     return set(out.split())
 
@@ -55,7 +55,7 @@ def log_operation(args):
     else:
         try:
             target_branch = get_current_branch()
-        except Exception:
+        except GitCommandError:
             target_branch = ""
 
     command = [
@@ -117,4 +117,4 @@ def log_operation(args):
         write(required=True)
 
     except GitCommandError as e:
-        raise GitGoError(f"Failed to retrieve log: {getattr(e, 'stderr', str(e))}")
+        raise GitGoError(f"Failed to retrieve log: {err_text(e)}")

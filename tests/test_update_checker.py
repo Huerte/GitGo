@@ -77,12 +77,12 @@ def test_get_latest_version_success(mocker):
     fake_response.read.return_value = json.dumps({"info": {"version": "1.6.0"}}).encode("utf-8")
     fake_response.__enter__ = lambda s: s
     fake_response.__exit__ = MagicMock(return_value=False)
-    mocker.patch("pygitgo.utils.update_checker.urllib.request.urlopen", return_value=fake_response)
+    mocker.patch("urllib.request.urlopen", return_value=fake_response)
     assert get_latest_version() == "1.6.0"
 
 
 def test_get_latest_version_network_failure(mocker):
-    mocker.patch("pygitgo.utils.update_checker.urllib.request.urlopen", side_effect=Exception("timeout"))
+    mocker.patch("urllib.request.urlopen", side_effect=Exception("timeout"))
     assert get_latest_version() is None
 
 
@@ -98,7 +98,7 @@ def test_check_for_updates_no_update_available(mocker):
     mocker.patch("pygitgo.utils.update_checker.read_cache", return_value={})
     mocker.patch("pygitgo.utils.update_checker.write_cache")
     mocker.patch("pygitgo.utils.update_checker.get_latest_version", return_value="1.5.0")
-    fake_warning = mocker.patch("pygitgo.utils.update_checker.warning")
+    fake_warning = mocker.patch("pygitgo.utils.cli_io.warning")
     check_for_updates("1.5.0")
     fake_warning.assert_not_called()
 
@@ -119,7 +119,7 @@ def test_check_for_updates_older_version_on_pypi(mocker):
     mocker.patch("pygitgo.utils.update_checker.read_cache", return_value={})
     mocker.patch("pygitgo.utils.update_checker.write_cache")
     mocker.patch("pygitgo.utils.update_checker.get_latest_version", return_value="1.4.0")
-    fake_warning = mocker.patch("pygitgo.utils.update_checker.warning")
+    fake_warning = mocker.patch("pygitgo.utils.cli_io.warning")
     check_for_updates("1.5.0")
     fake_warning.assert_not_called()
 
@@ -129,7 +129,7 @@ def test_check_for_updates_pypi_returns_none(mocker):
     mocker.patch("pygitgo.utils.update_checker.read_cache", return_value={})
     mocker.patch("pygitgo.utils.update_checker.write_cache")
     mocker.patch("pygitgo.utils.update_checker.get_latest_version", return_value=None)
-    fake_warning = mocker.patch("pygitgo.utils.update_checker.warning")
+    fake_warning = mocker.patch("pygitgo.utils.cli_io.warning")
     check_for_updates("1.5.0")
     fake_warning.assert_not_called()
 

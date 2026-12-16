@@ -112,8 +112,8 @@ def test_selective_stage(mock_success, mock_run_command):
     selective_stage(selected_files)
 
     assert mock_run_command.call_count == 2
-    mock_run_command.assert_any_call(["git", "add", "--", "src/main.py"])
-    mock_run_command.assert_any_call(["git", "add", "--", "README.md"])
+    mock_run_command.assert_any_call(["git", "add", "--", ":(top,literal)src/main.py"])
+    mock_run_command.assert_any_call(["git", "add", "--", ":(top,literal)README.md"])
     mock_success.assert_called_once()
 
 
@@ -122,5 +122,5 @@ def test_selective_stage(mock_success, mock_run_command):
 def test_selective_stage_single_file(mock_success, mock_run_command):
     selective_stage(["README.md"])
 
-    mock_run_command.assert_called_once_with(["git", "add", "--", "README.md"])
+    mock_run_command.assert_called_once_with(["git", "add", "--", ":(top,literal)README.md"])
     mock_success.assert_called_once()

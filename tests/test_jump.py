@@ -104,6 +104,7 @@ def test_jump_operation_no_changes(mocker):
     mocker.patch('pygitgo.commands.jump.get_current_branch', return_value='master')
     mocker.patch('pygitgo.commands.jump.get_main_branch', return_value='main')
     mocker.patch('pygitgo.commands.jump.is_branch_exist', return_value=True)
+    mocker.patch('pygitgo.commands.jump.has_pushed_commits', return_value=False)
     mocker.patch('pygitgo.commands.jump.run_command', side_effect=['', 'ok', 'ok'])
 
     assert capture_system_exit_code(lambda: jump_operation(make_args('feature'))) == 0
@@ -218,7 +219,7 @@ def test_jump_keyboard_interrupt_during_checkout(mocker):
     mocker.patch('pygitgo.commands.jump.get_current_branch', return_value='main')
     mocker.patch('pygitgo.commands.jump.is_branch_exist', return_value=True)
     mocker.patch('pygitgo.commands.jump.get_main_branch', return_value='main')
-    mock_warning = mocker.patch('pygitgo.commands.jump.warning')
+    mock_warning = mocker.patch('pygitgo.utils.interrupt.warning')
     mock_cleanup = mocker.patch('pygitgo.commands.jump._jump_interrupt_cleanup')
 
     def side_effect(cmd, *args, **kwargs):
@@ -235,7 +236,7 @@ def test_jump_keyboard_interrupt_during_checkout(mocker):
 
     assert exc_info.value.code == 130
     mock_warning.assert_called_with("Jump interrupted (Ctrl+C).")
-    mock_cleanup.assert_called_once_with('main', False, None)
+    mock_cleanup.assert_called_once_with('main', False, None, False, True)
 
 def test_jump_keyboard_interrupt_after_stash(mocker):
     mocker.patch('pygitgo.commands.jump.get_current_branch', return_value='main')
@@ -258,7 +259,7 @@ def test_jump_keyboard_interrupt_after_stash(mocker):
         jump_operation(make_args('feature'))
 
     assert exc_info.value.code == 130
-    mock_cleanup.assert_called_once_with('main', True, None)
+    mock_cleanup.assert_called_once_with('main', True, None, False, True)
 
 def test_undo_jump_operation_delete_branch_fails(mocker):
     fake_run = mocker.patch('pygitgo.commands.jump.run_command')
@@ -337,6 +338,8 @@ def test_jump_operation_sync_fails_generic(mocker):
     mocker.patch("pygitgo.commands.jump.get_current_branch", return_value="main")
     mocker.patch("pygitgo.commands.jump.is_branch_exist", return_value=True)
     mocker.patch("pygitgo.commands.jump.get_main_branch", return_value="main")
+    mocker.patch("pygitgo.commands.jump.has_pushed_commits", return_value=False)
+    mocker.patch("pygitgo.commands.jump.paused_operation", return_value=None)
     mocker.patch("pygitgo.commands.jump.run_command", side_effect=[
         "",
         "",
@@ -381,9 +384,10 @@ def test_jump_pulls_main_when_config_enabled(mocker):
     mocker.patch('pygitgo.commands.jump.is_branch_exist', return_value=True)
     mocker.patch('pygitgo.commands.jump.get_config', return_value='true')
     mocker.patch('pygitgo.commands.jump.get_main_branch', return_value='main')
+    mocker.patch('pygitgo.commands.jump.has_pushed_commits', return_value=False)
     fake_run = mocker.patch('pygitgo.commands.jump.run_command', return_value='')
 
     jump_operation(Namespace(branch='feature', nested=False))
 
     cmds = [c.args[0] for c in fake_run.call_args_list]
-    assert ['git', 'pull', '--rebase', '--autostash', 'origin', 'main'] in cmds
+    assert ['git', 'pull', '--rebase=merges', '--autostash', 'origin', 'main'] in cmds

@@ -16,27 +16,17 @@
   [![GitHub Sponsors](https://img.shields.io/github/sponsors/Huerte?label=Sponsor&logo=github&color=EA4AAA)](https://github.com/sponsors/Huerte)
   [![Ko-fi](https://img.shields.io/badge/Ko--fi-F16061?logo=ko-fi&logoColor=white)](https://ko-fi.com/huerte)
   
-  **We won't let you nuke your work by accident.** GitGo features DANGER-red prompts before destructive operations, a Try-and-Revert engine that cleanly rolls back merge conflicts, and safe `Ctrl+C` aborts to keep your code safe.
+  **DANGER-red prompts before destructive operations, safe `Ctrl+C` cleanup, and `undo pull` / `resolve --abort` to put your branch back where it was.**
   
   [Report Bug](https://github.com/Huerte/GitGo/issues) · [Request Feature](https://github.com/Huerte/GitGo/issues)
   
-  If GitGo saves you time, give it a star. If it saves you from a massive merge headache, consider buying me a coffee! ☕ Your support fuels late-night coding sessions and helps keep the tool actively maintained.
-  
-  <a href="https://github.com/Huerte/GitGo/stargazers">
-    <img src="https://img.shields.io/github/stars/Huerte/GitGo?style=for-the-badge&logo=github&color=E3B341&label=Star%20GitGo" alt="Star on GitHub" />
-  </a>
-  <a href="https://ko-fi.com/huerte">
-    <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-F16061?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Buy me a coffee" />
-  </a>
-  <a href="https://github.com/sponsors/Huerte">
-    <img src="https://img.shields.io/badge/Sponsor%20on%20GitHub-%E2%9D%A4-EA4AAA?style=for-the-badge&logo=github" alt="Sponsor on GitHub" />
-  </a>
+  [Star on GitHub](https://github.com/Huerte/GitGo/stargazers) · [Support on Ko-fi](https://ko-fi.com/huerte)
 
 </div>
 
 ---
 
-GitGo wraps your most-typed git commands into shorter ones. It covers init, scaffold, add, commit, push, branch, and stash. It also includes features most wrappers leave out: SSH key setup, HTTPS-to-SSH conversion, a named stash interface called state management, and a one-shot quickstart command that takes you from nothing to a live GitHub repo in seconds.
+GitGo wraps common multi-step Git workflows into single commands: `init`, `new`, `link`, `push`, `pull`, `sync`, `jump`, `resolve`, `state`, `undo`, `log`, `tag`, `config`, `repo`, and `user`. It also includes SSH key setup, a named stash interface (`state`), and a quickstart command (`new`) that scaffolds a project and pushes it to GitHub.
 
 ```bash
 # Instead of this:
@@ -75,7 +65,7 @@ gitgo new my-app python
 ## Features
 
 - **One command instead of five.** `push`, `link`, `sync`, and `jump` combine the git commands you'd normally type out by hand.
-- **Won't let you nuke your work by accident.** Destructive commands like `undo changes` and `undo push` ask for confirmation first, and hitting Ctrl+C mid-command always leaves your repo in a clean, known state.
+- **Confirmation prompts before destructive actions.** Commands like `undo changes` and `undo push` ask before discarding edits or rewriting remote history, and `Ctrl+C` cleanup tells you what state the repo is in and how to continue.
 - **Fixes merge conflicts without leaving you stuck in an editor.** `resolve` checks that the conflict markers are actually gone before finishing the pull. If you get stuck, `resolve --abort` or `undo pull` puts things back the way they were.
 - **Works with any Git host.** GitHub, GitLab, Gitea, self-hosted, all of it. A GitHub account is only needed for `repo` and `new`, since those two create the remote repo through GitHub's API.
 - **`new` takes you from nothing to a live repo in one command.** Scaffolds the project, creates the GitHub repo, and pushes it. No switching tabs.
@@ -87,7 +77,7 @@ gitgo new my-app python
 - **Set your own defaults.** Store your usual branch name and commit message once with `config`, and GitGo uses them every time after.
 - **SSH setup and commit signing, handled for you.** `user login` generates GitGo's own key (`~/.ssh/gitgo_ed25519`, your other keys are never touched), loads it into `ssh-agent`, and signs your future commits so they show up as Verified on GitHub.
 - **Works out of the box in Termux.** GitGo detects Termux, adjusts install paths, and fixes the common "dubious ownership" Git error automatically.
-- **Checks for updates in the background.** No delay on startup; results are cached for a week.
+- **Checks for updates in the background.** Cached for a week; `--version` reads the cache without blocking on the network.
 
 ---
 
@@ -382,6 +372,17 @@ comes from `version` in JSON or `project.version` or `tool.poetry.version` in TO
 `--from-manifest` always tags as `v<version>`: a missing `v` prefix is added,
 and an existing one is kept. Supply `-m` for an annotated tag.
 
+### `gitgo ignore`
+
+Adds files, folders, or patterns to the `.gitignore` at the root of the repository. If Git already tracks a matching file, GitGo offers to stop tracking it. The file stays on your disk.
+
+```sh
+gitgo ignore .env
+gitgo ignore "*.log" dist/
+```
+
+Untracking is staged, not committed. Run `gitgo push` to commit it. Quote patterns that contain `*` so your shell does not expand them.
+
 ### `gitgo sync`
 
 Pulls the latest changes with `--rebase` and `--autostash`, commits your work, then pushes everything in one step.
@@ -400,12 +401,16 @@ gitgo link <repo_url> [commit_message]
 
 ### `gitgo jump`
 
-Switches to another branch while saving your current work automatically. Stashes your changes, moves to the target branch, then restores your work. Add `--sync` to also pull the latest main into the target branch (or run `gitgo config set jump-sync true` to always do this). If restoring causes a conflict, the Try-and-Revert engine offers to cancel the whole operation and put everything back.
+Switches to another branch while saving your current work automatically. Stashes your changes, moves to the target branch, then restores your work. Add `--sync` to also pull the latest main into the target branch (or run `gitgo config set jump-sync true` to always do this). If restoring causes a conflict, GitGo offers to cancel the switch and put everything back.
+
+`--sync` rebases a branch whose commits are only on your machine, and merges main into a branch you have already pushed, so published commits are never rewritten. If the sync conflicts while you have uncommitted changes, it is undone and you land on the branch unsynced.
 
 ```bash
 gitgo jump <branch>
-gitgo jump <branch> --sync   # also pull the latest main into <branch>
+gitgo jump <branch> --sync   # also bring the latest main into <branch>
 ```
+
+Run `gitgo jump` with no branch name to pick from a list, most recently used first. Branches that are already open in another worktree are left out.
 
 ### `gitgo undo`
 
@@ -421,6 +426,18 @@ gitgo undo push      # DANGER (destructive): remove the last pushed commit with 
 gitgo undo pull      # Revert the branch to its state before the last pull
 ```
 
+### `gitgo history`
+
+Lists what recent GitGo commands did in this repository, and what a bare `gitgo undo` would do right now.
+
+```bash
+gitgo history
+gitgo history -n 30
+gitgo undo          # undo the last GitGo action
+```
+
+`gitgo undo` with no action can reverse a push of one commit, a commit whose push failed, a pull, a jump, and a link. It asks first, and it refuses if the repository has changed since the action or if the last action is something else, such as a sync. The history is stored inside `.git` and is never pushed.
+
 ### `gitgo state`
 
 Save and restore snapshots of your work-in-progress. Built on top of `git stash` with named saves and numbered access.
@@ -432,6 +449,61 @@ gitgo state load [id]         # restore a snapshot by its number
 gitgo state delete [id]       # delete a snapshot by its number
 gitgo state delete -a         # delete all saved snapshots
 ```
+
+### `gitgo status`
+
+Shows the current branch, how far it is ahead of or behind its upstream, changed files, and the GitGo command to run next. It reads local state only and does not fetch, so ahead and behind counts are as of the last fetch.
+
+```bash
+gitgo status
+```
+
+### `gitgo doctor`
+
+Checks your Git version, your name and email, and the current repository: paused merges, a leftover lock file, committed files that look like secrets, tokens saved in a remote URL, and whether the remote is reachable. Each problem comes with the command that fixes it. It changes nothing.
+
+```bash
+gitgo doctor
+gitgo doctor --offline   # skip the connection test
+```
+
+The exit code is 1 if it finds a problem, and 0 if there are only warnings or nothing at all.
+
+### `gitgo clone`
+
+Downloads a repository. For GitHub, `owner/repo` is enough: it clones over SSH if your key works and over HTTPS if not. A full URL is used as typed.
+
+```bash
+gitgo clone Huerte/GitGo
+gitgo clone Huerte/GitGo my-folder
+gitgo clone https://gitlab.com/group/project.git
+```
+
+If you cancel with Ctrl+C, the unfinished folder is removed. A folder that existed before the clone is never deleted.
+
+### `gitgo completion`
+
+Tab completion for commands, flags, and your branch names: `gitgo ju<Tab>` becomes `gitgo jump`, and `gitgo jump fea<Tab>` becomes `gitgo jump feature/login`. Add one line to your shell's startup file and open a new terminal.
+
+PowerShell (run `notepad $PROFILE` to open the file):
+
+```powershell
+gitgo completion powershell | Out-String | Invoke-Expression
+```
+
+Bash, in `~/.bashrc`:
+
+```bash
+eval "$(gitgo completion bash)"
+```
+
+Zsh, in `~/.zshrc`:
+
+```bash
+eval "$(gitgo completion zsh)"
+```
+
+If PowerShell says running scripts is disabled, allow your own profile to load with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 ### `gitgo log`
 
@@ -469,6 +541,20 @@ gitgo config get <key>
 | `default-branch` | The branch used for push/link | `main` |
 | `default-message` | The commit message used for push | `chore: new changes applied` |
 | `jump-sync` | Set to `true` to pull the latest main into the target branch on every `jump` | `false` |
+
+### Previewing and learning
+
+`--dry-run` shows the files and Git commands that `push`, `pull`, `sync`, or `jump` would use, without changing anything or contacting the remote. Other commands reject the flag.
+
+```bash
+gitgo push "fix login" --dry-run
+```
+
+`--show-git` works with any command. It runs the command normally and prints each Git command that changes something, as it runs.
+
+```bash
+gitgo push "fix login" --show-git
+```
 
 ### Global Flags
 

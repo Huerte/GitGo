@@ -10,25 +10,19 @@ def test_resolve_abort_flag(mock_abort):
     resolve_operation(args)
     mock_abort.assert_called_once()
 
-@patch("pygitgo.commands.resolve.Path")
-def test_resolve_no_conflict(mock_path):
-    mock_path_instance = MagicMock()
-    mock_path_instance.exists.return_value = False
-    mock_path.return_value = mock_path_instance
-    
+@patch("pygitgo.commands.resolve.ensure_inside_git_repository")
+@patch("pygitgo.commands.resolve.is_rebase_in_progress", return_value=False)
+@patch("pygitgo.commands.resolve.info")
+def test_resolve_no_conflict(mock_info, mock_rebase, mock_ensure_git):
     args = Namespace(abort=False)
-    with pytest.raises(GitGoError, match="No conflict resolution is currently in progress"):
-        resolve_operation(args)
+    resolve_operation(args)
+    mock_info.assert_called_once_with("No conflict resolution is currently in progress.")
 
 @patch("pygitgo.commands.resolve.ensure_inside_git_repository")
 @patch("pygitgo.commands.resolve.run_command")
-@patch("pygitgo.commands.resolve.Path")
+@patch("pygitgo.commands.resolve.is_rebase_in_progress", return_value=True)
 @patch("pygitgo.commands.resolve.banner")
-def test_resolve_success(mock_banner, mock_path, mock_run, mock_ensure_git):
-    mock_path_instance = MagicMock()
-    mock_path_instance.exists.return_value = True
-    mock_path.return_value = mock_path_instance
-    
+def test_resolve_success(mock_banner, mock_rebase, mock_run, mock_ensure_git):
     mock_run.side_effect = ["", ""]
 
     args = Namespace(abort=False)
@@ -39,14 +33,13 @@ def test_resolve_success(mock_banner, mock_path, mock_run, mock_ensure_git):
 
     mock_ensure_git.assert_called_once()
     assert mock_run.call_count == 2
-    mock_run.assert_any_call(["git", "add", "--", "a.py"], loading_msg="Staging resolved files...", ok_text="Conflict fixes staged.")
-    mock_run.assert_any_call(["git", "rebase", "--continue"], loading_msg="Finishing sync...", extra_env={"GIT_EDITOR": "true"})
+    mock_run.assert_any_call(["git", "add", "--", ":(top,literal)a.py"], loading_msg="Staging resolved files...", ok_text="Conflict fixes staged.")
+    mock_run.assert_any_call(["git", "rebase", "--continue"], loading_msg="Finishing rebase...", extra_env={"GIT_EDITOR": "true"})
     
     mock_banner.assert_called_once()
 
 @patch("pygitgo.commands.resolve.ensure_inside_git_repository")
-@patch("pygitgo.commands.resolve.Path")
-def test_resolve_status_error(mock_path, mock_ensure_git):
+def test_resolve_status_error(mock_ensure_git):
     mock_ensure_git.side_effect = GitGoError("Not inside a git repository. Run 'gitgo init' or 'gitgo link' first.")
     
     args = Namespace(abort=False)
@@ -55,12 +48,8 @@ def test_resolve_status_error(mock_path, mock_ensure_git):
 
 @patch("pygitgo.commands.resolve.ensure_inside_git_repository")
 @patch("pygitgo.commands.resolve.run_command")
-@patch("pygitgo.commands.resolve.Path")
-def test_resolve_still_conflicted(mock_path, mock_run, mock_ensure_git):
-    mock_path_instance = MagicMock()
-    mock_path_instance.exists.return_value = True
-    mock_path.return_value = mock_path_instance
-    
+@patch("pygitgo.commands.resolve.is_rebase_in_progress", return_value=True)
+def test_resolve_still_conflicted(mock_rebase, mock_run, mock_ensure_git):
     mock_run.side_effect = [
         "",
         GitCommandError(["git", "rebase", "--continue"], stderr="you must edit all merge conflicts", returncode=1)
@@ -74,12 +63,8 @@ def test_resolve_still_conflicted(mock_path, mock_run, mock_ensure_git):
 
 @patch("pygitgo.commands.resolve.ensure_inside_git_repository")
 @patch("pygitgo.commands.resolve.run_command")
-@patch("pygitgo.commands.resolve.Path")
-def test_resolve_other_error(mock_path, mock_run, mock_ensure_git):
-    mock_path_instance = MagicMock()
-    mock_path_instance.exists.return_value = True
-    mock_path.return_value = mock_path_instance
-    
+@patch("pygitgo.commands.resolve.is_rebase_in_progress", return_value=True)
+def test_resolve_other_error(mock_rebase, mock_run, mock_ensure_git):
     mock_run.side_effect = [
         "",
         GitCommandError(["git", "rebase", "--continue"], stderr="some weird error occurred", returncode=1)

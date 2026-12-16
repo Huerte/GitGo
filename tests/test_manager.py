@@ -1,6 +1,14 @@
 from pygitgo.auth.manager import login, logout
 from unittest.mock import call
 from pathlib import Path
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def outside_any_repository(tmp_path, monkeypatch):
+    """login() looks at the current repository's origin. Never let it see the real one."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
 
 
 def test_login_already_logged_in_with_managed_key(mocker):

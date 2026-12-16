@@ -1,5 +1,5 @@
 from pygitgo.commands.git_remote import add_remote_origin, confirm_remote_link
-from pygitgo.utils.cli_io import success, warning, error, info, banner, write
+from pygitgo.utils.cli_io import success, warning, error, info, banner, write, confirm
 from pygitgo.commands.git_core import git_init, git_commit, git_push
 from pygitgo.commands.git_branch import get_current_branch
 from pygitgo.auth.ssh_utils import ensure_known_host, get_remote_host, convert_https_to_ssh, is_ssh_url, check_connection
@@ -7,7 +7,7 @@ from pygitgo.exceptions import GitCommandError, GitGoError
 from pygitgo.utils.validators import validate_repo_url
 from pygitgo.utils.config import get_default_branch
 from pygitgo.utils.executor import run_command
-import sys
+from pygitgo.utils.interrupt import exit_interrupted
 
 
 def _link_interrupt_cleanup(repo_url, initialized, committed, remote_added):
@@ -29,10 +29,9 @@ def _link_interrupt_cleanup(repo_url, initialized, committed, remote_added):
     if initialized:
         try:
             import shutil
-            import os
             shutil.rmtree(".git")
             success("Local Git repository config removed. Files are untouched.")
-        except Exception:
+        except OSError:
             warning("Could not auto-remove '.git' folder.")
             warning("Run: rmdir /s /q .git  (Windows) or  rm -rf .git  (Mac/Linux)")
     else:
@@ -54,10 +53,10 @@ def link_core(repo_url, commit_message, silent=False, already_initialized=False,
         )
         if ssh_ok:
             ssh_url = convert_https_to_ssh(repo_url)
-            if ssh_url:
+            if ssh_url and confirm(f"Switch '{repo_url}' to SSH so pushes use your key? (y/n): "):
                 repo_url = ssh_url
         else:
-            warning("SSH check failed. Using HTTPS — you may be prompted for credentials on push.")
+            warning("SSH check failed. Using HTTPS: you may be prompted for credentials on push.")
 
     initialized = False
     committed = False
@@ -79,7 +78,7 @@ def link_core(repo_url, commit_message, silent=False, already_initialized=False,
 
             confirm_remote_link(ok_text="Remote linked to existing repository.")
             info("Ready to push with: gitgo push <branch> 'your message'")
-            return
+            return False
 
         commit_made = git_commit(commit_message, loading_msg="Creating initial commit...", ok_text="Initial commit created.", allow_sensitive=allow_sensitive)
         if commit_made:
@@ -127,15 +126,14 @@ def link_core(repo_url, commit_message, silent=False, already_initialized=False,
             info("Repository is currently empty. Add files and run 'gitgo push' to upload.")
 
         if not silent:
-            banner("REPOSITORY INITIALIZED AND DEPLOYED.", "LOCAL REPOSITORY CONNECTED TO REMOTE ORIGIN.")
+            banner(f"Linked to {repo_url}.")
             write()
-            info("Run 'gitgo undo link' to remove the remote and undo the initial commit.")
+            info("Run 'gitgo undo link' to remove the remote. Pushed commits are kept.")
+
+        return has_commits
 
     except KeyboardInterrupt:
-        write()
-        warning("Link interrupted (Ctrl+C).")
-        _link_interrupt_cleanup(repo_url, initialized, committed, remote_added)
-        sys.exit(130)
+        exit_interrupted("Link interrupted (Ctrl+C).", _link_interrupt_cleanup, repo_url, initialized, committed, remote_added)
 
 
 def link_operation(args):

@@ -1,4 +1,4 @@
-from pygitgo.utils.cli_io import warning, error, info, confirm
+from pygitgo.utils.cli_io import warning, error, info, confirm, ask
 from pygitgo.exceptions import GitCommandError, GitGoError
 from pygitgo.utils.executor import run_command
 from pygitgo.utils.config import get_config
@@ -15,7 +15,7 @@ def get_current_branch(safe=False):
             warning("You are in a 'detached HEAD' state (not on any branch).", required=True)
             warning("If you switch away now, your current commits could be lost.", required=True)
             if confirm("Would you like to create a new branch here to save your work? (y/n): "):
-                new_branch = input("Enter a name for the new branch: ").strip()
+                new_branch = ask("Enter a name for the new branch: ")
                 if new_branch:
                     run_command(["git", "checkout", "-b", new_branch])
                     return new_branch
@@ -44,7 +44,10 @@ def get_main_branch():
     if "HEAD branch:" not in output:
         return default_main_branch
 
-    return output.split("HEAD branch:")[-1].strip().splitlines()[0].strip()
+    name = output.split("HEAD branch:")[-1].strip().splitlines()[0].strip()
+    if name == "(unknown)":  # the remote's HEAD points at a branch it does not have
+        return default_main_branch
+    return name
 
 
 def get_all_branch_names():
@@ -72,6 +75,22 @@ def suggest_branch(text, cutoff=0.7):
     return matches[0] if matches else None
 
 
+def ensure_push_target(branch, current):
+    """Stop before anything is staged or committed if `branch` cannot be pushed.
+
+    The current branch is always allowed: before its first commit it is unborn,
+    and Git does not list it as existing yet.
+    """
+    if branch == current or is_branch_exist(branch):
+        return
+    lines = [f"Branch '{branch}' does not exist. Nothing was committed or pushed."]
+    suggestion = suggest_branch(branch)
+    if suggestion:
+        lines.append(f"Did you mean '{suggestion}'?")
+    lines.append(f"To create '{branch}' and push to it, run the same command with --new.")
+    raise GitGoError("\n".join(lines))
+
+
 def is_branch_exist(branch):
     try:
         # Check locally first
@@ -94,7 +113,7 @@ def git_new_branch(branch, ok_text=None):
     except GitCommandError:
         try:
             current = get_current_branch()
-        except Exception:
+        except GitCommandError:
             current = ""
 
         if current == branch:

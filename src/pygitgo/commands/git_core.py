@@ -1,12 +1,13 @@
-from pygitgo.auth.ssh_utils import convert_https_to_ssh, get_ssh_key_path, is_ssh_url, check_connection, get_remote_host
-from pygitgo.exceptions import GitGoError, GitCommandError
+from pygitgo.auth.ssh_utils import get_ssh_key_path
+from pygitgo.exceptions import DeclinedError, GitGoError, GitCommandError
 from pygitgo.auth.account import sanitize_signing_config
 from pygitgo.commands.git_remote import handle_rebase
 from pygitgo.utils.config import get_default_branch
-from pygitgo.utils.executor import run_command
-from pygitgo.utils.cli_io import info, warning, error, write
+from pygitgo.utils.executor import run_command, extract_stdout, err_text
+from pygitgo.utils import cli_io
+from pygitgo.utils.cli_io import info, warning, error, write, ask, has_terminal
 from pygitgo.utils.safety import find_sensitive
-import sys
+from pygitgo.utils.repo_context import remote_for, push_remote_for
 from pathlib import Path
 import json
 import os
@@ -25,20 +26,55 @@ def is_git_repository():
         return False
 
 
-def has_local_changes():
+def get_repo_root():
     try:
-        status_result = run_command(["git", "status", "--porcelain"])
-        return bool(status_result.strip())
+        top = run_command(["git", "rev-parse", "--show-toplevel"]).strip()
+        return Path(top) if top else None
     except GitCommandError:
-        return False
+        return None
+
+
+def git_dir_path():
+    try:
+        git_dir = run_command(["git", "rev-parse", "--git-dir"]).strip()
+        return Path(git_dir) if git_dir else None
+    except GitCommandError:
+        return None
+
+
+_PAUSED_MARKERS = (
+    ("rebase", ("rebase-merge", "rebase-apply")),
+    ("merge", ("MERGE_HEAD",)),
+    ("cherry-pick", ("CHERRY_PICK_HEAD",)),
+    ("revert", ("REVERT_HEAD",)),
+)
+
+
+def paused_operation():
+    """Name the Git operation waiting on the user, or None.
+
+    'stash' means there are unmerged files but no operation in progress, which
+    is what a conflicted `git stash pop` or `git stash apply` leaves behind.
+    """
+    git_dir = git_dir_path()
+    if git_dir is None:
+        return None
+    for name, markers in _PAUSED_MARKERS:
+        if any(git_dir.joinpath(m).exists() for m in markers):
+            return name
+    try:
+        if run_command(["git", "ls-files", "--unmerged"]).strip():
+            return "stash"
+    except GitCommandError:
+        pass
+    return None
 
 
 def is_rebase_in_progress():
-    try:
-        git_dir = run_command(["git", "rev-parse", "--git-dir"]).strip()
-        return Path(git_dir).joinpath("rebase-merge").exists() or Path(git_dir).joinpath("rebase-apply").exists()
-    except GitCommandError:
+    git_dir = git_dir_path()
+    if git_dir is None:
         return False
+    return git_dir.joinpath("rebase-merge").exists() or git_dir.joinpath("rebase-apply").exists()
 
 
 def has_any_commits():
@@ -77,7 +113,7 @@ def get_recent_commits(number=5, branch=None):
                 continue
         return commits
     except GitCommandError as e:
-        raise GitGoError(f"Failed to retrieve log: {getattr(e, 'stderr', str(e))}")
+        raise GitGoError(f"Failed to retrieve log: {err_text(e)}")
 
 
 
@@ -94,8 +130,7 @@ def _get_signing_flags():
 def _read_pending_files(skip_staging):
     """Return (pending_paths, untracked_paths) from one raw `git status -z` call."""
     from pygitgo.commands.staging import parse_porcelain_z
-    result = run_command(["git", "status", "--porcelain", "-z", "-uall"], return_complete=True)
-    raw = result.stdout if hasattr(result, "stdout") else str(result)
+    raw = extract_stdout(run_command(["git", "status", "--porcelain", "-z", "-uall"], return_complete=True))
     if not raw.strip():
         return None, [], []
     entries = parse_porcelain_z(raw)
@@ -104,6 +139,24 @@ def _read_pending_files(skip_staging):
     pending = [e["path"] for e in entries]
     untracked = [e["path"] for e in entries if e["status"] == "??"]
     return raw, pending, untracked
+
+
+_UNMERGED_CODES = frozenset({"DD", "AU", "UD", "UA", "DU", "AA", "UU"})
+
+
+def has_unmerged_files():
+    try:
+        return bool(run_command(["git", "ls-files", "--unmerged"]).strip())
+    except GitCommandError:
+        return False
+
+
+def _removed_paths(raw):
+    """Paths whose only pending change is a deletion. Committing those exposes nothing."""
+    from pygitgo.commands.staging import parse_porcelain_z
+    entries = parse_porcelain_z(raw)
+    kept = {e["path"] for e in entries if e["status"] != "D"}
+    return {e["path"] for e in entries if e["status"] == "D"} - kept
 
 
 def _preview_commit(pending):
@@ -128,8 +181,8 @@ def _guard_sensitive_files(pending, untracked, allow_sensitive):
         write(f"  ... and {len(flagged) - 10} more")
     write()
 
-    if not sys.stdin.isatty():
-        raise GitGoError(
+    if not has_terminal():
+        raise DeclinedError(
             "Refusing to commit files that look like secrets.\n"
             "Add them to .gitignore, or re-run with --allow-sensitive if you are sure."
         )
@@ -138,7 +191,7 @@ def _guard_sensitive_files(pending, untracked, allow_sensitive):
     info("[c] commit them anyway")
     info("[a] abort (nothing is staged or committed)")
     while True:
-        choice = input("Choose i / c / a: ").strip().lower()
+        choice = ask("Choose i / c / a: ").lower()
         if choice in ("i", "c", "a"):
             break
     if choice == "a":
@@ -148,7 +201,9 @@ def _guard_sensitive_files(pending, untracked, allow_sensitive):
 
     to_ignore = [p for p in flagged if p in untracked]
     if to_ignore:
-        with open(".gitignore", "a", encoding="utf-8") as f:
+        root = get_repo_root()
+        gitignore_path = (root / ".gitignore") if root is not None else Path(".gitignore")
+        with open(gitignore_path, "a", encoding="utf-8") as f:
             f.write("\n# Added by GitGo: looks like a secret\n")
             for path in to_ignore:
                 f.write(f"/{path}\n")
@@ -168,22 +223,31 @@ def git_commit(commit_message, loading_msg="Committing changes...", skip_staging
         if raw is None:
             return False
     except GitCommandError as e:
-        stderr = getattr(e, "stderr", str(e))
+        stderr = err_text(e)
         if "not a git repository" in stderr.lower():
             raise GitGoError("Not inside a git repository. Run 'gitgo init' or 'gitgo link' first.")
         raise GitGoError(f"Could not check repository status: {stderr}")
 
+    # `git add -A` would mark these resolved and commit the conflict markers.
+    if any(entry[:2] in _UNMERGED_CODES and entry[2:3] == " " for entry in raw.split("\0")):
+        raise GitGoError(
+            "Some files have unresolved conflicts, so nothing was committed.\n"
+            "Fix the conflict lines in them, then run 'gitgo resolve'."
+        )
+
     sanitize_signing_config()
 
-    exclude = _guard_sensitive_files(pending, untracked, allow_sensitive)
+    removed = _removed_paths(raw)
+    exclude = _guard_sensitive_files([p for p in pending if p not in removed], untracked, allow_sensitive)
     _preview_commit([p for p in pending if p not in exclude])
 
+    top_exclude = [f":(top,literal){p}" for p in exclude]
     if not skip_staging:
-        run_command(["git", "add", "."], loading_msg="Staging files...", ok_text="Files staged.")
-        if exclude:
-            run_command(["git", "reset", "-q", "--"] + exclude)
-    elif exclude:
-        run_command(["git", "reset", "-q", "--"] + exclude)
+        run_command(["git", "add", "-A"], loading_msg="Staging files...", ok_text="Files staged.")
+        if top_exclude:
+            run_command(["git", "reset", "-q", "--"] + top_exclude)
+    elif top_exclude:
+        run_command(["git", "reset", "-q", "--"] + top_exclude)
 
     if exclude:
         try:
@@ -193,7 +257,7 @@ def git_commit(commit_message, loading_msg="Committing changes...", skip_staging
         except GitCommandError:
             pass  # exit code 1 means something is still staged
 
-    clean_message = commit_message.strip('"\'')
+    clean_message = commit_message
 
     signing_flags = _get_signing_flags()
 
@@ -206,6 +270,19 @@ def git_commit(commit_message, loading_msg="Committing changes...", skip_staging
     run_command(commit_command, loading_msg=loading_msg, ok_text=ok_text)
 
     return True
+
+
+def ensure_has_remote():
+    """Stop before committing anything that could never be pushed."""
+    try:
+        remotes = run_command(["git", "remote"]).strip()
+    except GitCommandError:
+        return
+    if not remotes:
+        raise GitGoError(
+            "This repository has no remote to push to. Nothing was committed.\n"
+            "Run 'gitgo link <url>' to connect it to one."
+        )
 
 
 def git_init(ok_text=None):
@@ -230,48 +307,36 @@ def git_init(ok_text=None):
 def git_push(branch, ok_text=None):
     if not ok_text:
         ok_text = f"Pushed to remote branch '{branch}'."
-    try:
-        remote_url = run_command(["git", "remote", "get-url", "origin"]).strip()
-    except GitCommandError:
-        remote_url = None
-
-    if remote_url and not is_ssh_url(remote_url):
-        # Only attempt SSH conversion if the remote host is github.com and
-        # GitHub SSH is working. For other hosts (Gitea, GitLab, etc.) we
-        # leave the URL as-is so HTTPS credentials are used instead.
-        remote_host = get_remote_host(remote_url)
-        if remote_host == "github.com" and check_connection():
-            ssh_url = convert_https_to_ssh(remote_url)
-            if ssh_url:
-                run_command(
-                    ["git", "remote", "set-url", "origin", ssh_url],
-                    loading_msg="Converting remote from HTTPS to SSH...",
-                    ok_text=f"Remote updated to: {ssh_url}"
-                )
-        elif remote_host and remote_host != "github.com":
-            from pygitgo.utils.cli_io import info as _info
-            _info(f"Remote host is '{remote_host}'. Keeping HTTPS URL (SSH conversion is for GitHub only).")
 
     try:
-        run_command(["git", "push", "-u", "origin", branch], loading_msg=f"Pushing to remote branch '{branch}'...", ok_text=ok_text, err_text="Push failed: verify your remote URL and SSH key, then try again.")
+        run_command(["git", "push", "-u", push_remote_for(branch), branch], loading_msg=f"Pushing to remote branch '{branch}'...", ok_text=ok_text, err_text="Push failed: verify your remote URL and SSH key, then try again.")
     except (GitCommandError, OSError) as e:
-        stderr = getattr(e, "stderr", str(e))
-        if "rebase in progress" in stderr.lower():
+        stderr = err_text(e)
+        lower = stderr.lower()
+        if "rebase in progress" in lower:
             handle_rebase()
-        elif "non-fast-forward" in stderr.lower() or "rejected" in stderr.lower():
+        elif "non-fast-forward" in lower or "rejected" in lower:
             info("The remote has commits you don't have locally.")
             info("Run 'gitgo pull' first, then push again.")
             raise GitGoError("Push rejected: pull the latest changes first.")
-        elif "repository not found" in stderr.lower() or "does not exist" in stderr.lower():
-            info("Run:  git remote -v   to verify the remote URL.")
+        elif "repository not found" in lower or "does not exist" in lower:
+            info("Run: git remote -v to verify the remote URL.")
             raise GitGoError("Push failed: remote repository not found.")
-        elif "permission denied" in stderr.lower():
+        elif "permission denied" in lower:
             info("Check that your SSH key is added to GitHub.")
-            info("Run:  gitgo user login   to re-authenticate.")
+            info("Run: gitgo user login to re-authenticate.")
             raise GitGoError("Push failed: permission denied.")
+        elif (
+            "authentication failed" in lower
+            or "could not read username" in lower
+            or "invalid username or token" in lower
+            or "terminal prompts disabled" in lower
+        ):
+            info("If you use SSH with GitHub, run 'gitgo user login' to set it up.")
+            raise GitGoError("Push failed: HTTPS authentication failed.")
         else:
-            info("Run:  git remote -v   to inspect your current remote.")
-            raise GitGoError(f"Push failed: {stderr}" if stderr else "Push failed — check the output above.")
+            info("Run: git remote -v to inspect your current remote.")
+            raise GitGoError(f"Push failed: {stderr}" if stderr else "Push failed. Check the output above.")
 
 
 def _pull_state_file():
@@ -315,17 +380,13 @@ def clear_pull_record():
 
 
 def abort_pull_conflict():
-    from pathlib import Path
-    from pygitgo.utils.cli_io import warning, info, confirm
-    from pygitgo.exceptions import GitCommandError, GitGoError
-    from pygitgo.utils.executor import run_command
     from pygitgo.commands.git_branch import get_current_branch
     
-    rebase_in_progress = Path(".git/rebase-merge").exists() or Path(".git/rebase-apply").exists()
+    rebase_in_progress = is_rebase_in_progress()
     
     if rebase_in_progress:
         warning("A sync or jump hit a merge conflict and is paused.")
-        if not confirm("Cancel the sync and discard any conflict fixes? (y/n): ", destructive=True):
+        if not cli_io.confirm("Cancel the sync and discard any conflict fixes? (y/n): ", destructive=True):
             info("Canceled. The conflict is still active.")
             return False
             
@@ -333,7 +394,7 @@ def abort_pull_conflict():
             run_command(["git", "rebase", "--abort"], loading_msg="Aborting sync...", ok_text="Sync aborted. Branch is back to how it was before the conflict.")
             return True
         except GitCommandError as e:
-            raise GitGoError(f"Abort failed: {getattr(e, 'stderr', str(e))}")
+            raise GitGoError(f"Abort failed: {err_text(e)}")
 
     record = read_pull_record()
     if not record or not record.get("post"):
@@ -364,7 +425,7 @@ def abort_pull_conflict():
 
     warning("This will move your branch back to where it was before the last pull.")
     warning("Commits that arrived in the pull will be removed locally.")
-    if not confirm("Undo the last pull? Type 'y' to confirm: ", destructive=True):
+    if not cli_io.confirm("Undo the last pull? Type 'y' to confirm: ", destructive=True):
         info("Canceled. Branch is unchanged.")
         return False
 
@@ -379,16 +440,16 @@ def abort_pull_conflict():
         raise GitGoError(
             "Could not undo the pull without overwriting your uncommitted changes.\n"
             "Commit them or run 'gitgo state save' first, then try again.\n"
-            f"Details: {getattr(e, 'stderr', str(e))}"
+            f"Details: {err_text(e)}"
         )
     clear_pull_record()
 
     try:
-        behind = run_command(["git", "rev-list", "--count", f"HEAD..origin/{branch}"]).strip()
+        behind = run_command(["git", "rev-list", "--count", f"HEAD..{remote_for(branch)}/{branch}"]).strip()
         if behind and int(behind) > 0:
             warning(f"Your local branch is now {behind} commit(s) behind remote '{branch}'.")
             info("The remote still has the pulled commits. Your local copy has been reset.")
-            info(f"To push your undo to the remote: git push --force-with-lease origin {branch}")
+            info(f"To push your undo to the remote: git push --force-with-lease {push_remote_for(branch)} {branch}")
             info("Only do this if you are the only person working on this branch.")
     except (GitCommandError, ValueError):
         pass

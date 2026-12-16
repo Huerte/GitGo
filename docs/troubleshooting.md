@@ -75,7 +75,7 @@ gitgo -r
 
 ---
 
-### Still not working?
+### Next check
 
 Confirm the install actually went through:
 
@@ -233,7 +233,7 @@ gitgo -r
 
 ---
 
-### Still not working?
+### Next check
 
 Try running `gitgo` using the full path that `pip show pygitgo` gave you. If that works, the issue is definitely PATH. Make sure you opened a new terminal window after making the change. If `pip show pygitgo` returns nothing, GitGo didn't install at all. Run `pip install pygitgo` again.
 
@@ -343,7 +343,7 @@ git --version
 
 ---
 
-### Still not working?
+### Next check
 
 If you just installed Git and still get "command not found," close your terminal and open a fresh one. The terminal needs to restart to pick up the PATH change. On Windows, if the problem continues, re-run the Git installer and make sure you select the PATH option mentioned in Step 2 above.
 
@@ -461,7 +461,7 @@ gitgo -r
 
 ---
 
-### Still not working?
+### Next check
 
 If you have multiple Python versions installed, `pip` and `python` might not be pointing to the same one. Run `pip --version` and check the path shown. It should mention Python 3.8 or higher. If it references an older version, use `pip3` instead of `pip` when installing.
 
@@ -533,7 +533,7 @@ If Step 3 fails and your keys are on GitHub, the SSH agent might not be running.
 
 ---
 
-### Still not working?
+### Next check
 
 Check that your remote URL is using SSH and not HTTPS:
 
@@ -606,7 +606,7 @@ Both should print what you just set. Then try your original command again.
 
 ---
 
-### Still not working?
+### Next check
 
 The repo might have a local config that overrides the global one. Check with:
 
@@ -907,7 +907,7 @@ Hi username! You've successfully authenticated, but GitHub does not provide shel
 
 ---
 
-### Still not working?
+### Next check
 
 Make sure the key file path is correct. If GitGo generated your keys, they're usually at `~/.ssh/id_ed25519`. Confirm they exist:
 
@@ -1022,7 +1022,7 @@ It should now connect through port 443 and show the success message.
 
 ---
 
-### Still not working?
+### Next check
 
 On Windows, double-check that the config file has no `.txt` extension. On all platforms, make sure the indentation in the config file uses spaces, not tabs, and that there's no trailing whitespace. Even a small formatting mistake can cause SSH to ignore the config.
 

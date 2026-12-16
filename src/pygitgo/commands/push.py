@@ -1,19 +1,20 @@
-from pygitgo.commands.git_branch import git_new_branch, get_current_branch, is_branch_exist, get_head_sha, suggest_branch
+from pygitgo.commands.git_branch import ensure_push_target, git_new_branch, get_current_branch, is_branch_exist, get_head_sha, suggest_branch
 from pygitgo.commands.staging import get_changed_files, display_file_picker, selective_stage
-from pygitgo.utils.cli_io import info, warning, success, confirm, banner, write
-from pygitgo.commands.git_core import git_commit, git_push, ensure_inside_git_repository
+from pygitgo.utils.cli_io import info, warning, success, confirm, banner, write, has_terminal
+from pygitgo.commands.git_core import git_commit, git_push, ensure_has_remote, ensure_inside_git_repository, has_any_commits
 from pygitgo.exceptions import GitCommandError, GitGoError
 from pygitgo.commands.jump import jump_operation
-from pygitgo.utils.executor import run_command
+from pygitgo.utils.executor import run_command, err_text
 from pygitgo.utils.config import get_config
+from pygitgo.utils.interrupt import exit_interrupted
+from pygitgo.utils.repo_context import push_remote_for
 from argparse import Namespace
-import sys
 
 
 def _push_interrupt_cleanup(original_branch, original_head, created_branch):
     try:
         current_branch = get_current_branch()
-    except Exception:
+    except GitCommandError:
         current_branch = original_branch
 
     try:
@@ -56,6 +57,7 @@ def _push_interrupt_cleanup(original_branch, original_head, created_branch):
 
 def push_operation(args):
     ensure_inside_git_repository()
+    ensure_has_remote()
     branch = args.branch
     message = args.message
     select = args.select if hasattr(args, 'select') else False
@@ -77,7 +79,10 @@ def push_operation(args):
             git_new_branch(branch)
             created_branch = branch
         else:
-            if branch and not message and not is_branch_exist(branch) and sys.stdin.isatty():
+            if branch and message and branch != original_branch and not is_branch_exist(branch):
+                ensure_push_target(branch, original_branch)
+
+            if branch and not message and not is_branch_exist(branch) and has_terminal():
                 suggestion = suggest_branch(branch)
                 if suggestion and confirm(
                     f"'{branch}' is not a branch. Did you mean the branch '{suggestion}'? "
@@ -126,8 +131,10 @@ def push_operation(args):
             selective_stage(selected)
             commit_made = git_commit(message, loading_msg="Committing selected files...", skip_staging=True, allow_sensitive=allow_sensitive)
 
-            if commit_made:
-                git_push(branch)
+            if not commit_made:
+                info("Nothing was committed or pushed.")
+                return
+            git_push(branch)
 
         else:
             commit_made = git_commit(message, allow_sensitive=allow_sensitive)
@@ -136,8 +143,9 @@ def push_operation(args):
                 git_push(branch)
             else:
                 try:
+                    remote = push_remote_for(branch)
                     unpushed = run_command(
-                        ["git", "log", "--oneline", f"origin/{branch}..HEAD"],
+                        ["git", "log", "--oneline", f"{remote}/{branch}..HEAD"],
                         loading_msg="Checking for unpushed commits..."
                     )
                     if unpushed.strip():
@@ -148,15 +156,20 @@ def push_operation(args):
                         warning("Make some changes first before using GitGo to commit and push.")
                         return
                 except GitCommandError as e:
-                    stderr = getattr(e, "stderr", str(e))
+                    stderr = err_text(e)
                     if "unknown revision" in stderr or "bad revision" in stderr:
-                        warning("\nBranch has no upstream yet. Push first to set it: 'gitgo push'.")
+                        if has_any_commits():
+                            info("\nNo upstream branch yet. Pushing local commits...")
+                            git_push(branch)
+                        else:
+                            warning("\nNo commits yet. Make a commit first, then run 'gitgo push'.")
+                            return
                     else:
                         warning(f"\nCould not verify remote status: {stderr or 'unknown error'}")
-                        info("Check your remote with:  git remote -v")
-                    return
+                        info("Check your remote with: git remote -v")
+                        return
 
-        banner("MISSION COMPLETE. ALL TARGETS COMMITTED AND PUSHED.", "REMOTE TARGETS ALIGNED WITH LOCAL EDITS.")
+        banner(f"Pushed to {push_remote_for(branch)}/{branch}.", "Local and remote are in sync.")
 
         write()
         if auto_switched_from:
@@ -166,7 +179,4 @@ def push_operation(args):
             info("Run 'gitgo undo push' to revert this push if it was unintended.")
 
     except KeyboardInterrupt:
-        write()
-        warning("Push interrupted (Ctrl+C).")
-        _push_interrupt_cleanup(original_branch, original_head, created_branch)
-        sys.exit(130)
+        exit_interrupted("Push interrupted (Ctrl+C).", _push_interrupt_cleanup, original_branch, original_head, created_branch)

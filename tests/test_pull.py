@@ -28,7 +28,7 @@ def test_pull_operation_success_no_branch(mock_get_branch, mock_success, mock_ru
         return_complete=True
     )
     mock_run_command.assert_any_call(
-        ["git", "pull", "--rebase", "--autostash", "origin", "main"], 
+        ["git", "pull", "--rebase=merges", "--autostash", "origin", "main"], 
         loading_msg="Downloading latest updates for 'main' (auto-saving your code)...",
         ok_text="Checked 'main'.",
         return_complete=True
@@ -57,7 +57,7 @@ def test_pull_operation_success_with_branch(mock_success, mock_run_command):
         return_complete=True
     )
     mock_run_command.assert_any_call(
-        ["git", "pull", "--rebase", "--autostash", "origin", "feature/test"], 
+        ["git", "pull", "--rebase=merges", "--autostash", "origin", "feature/test"], 
         loading_msg="Downloading latest updates for 'feature/test' (auto-saving your code)...",
         ok_text="Checked 'feature/test'.",
         return_complete=True
@@ -103,15 +103,16 @@ def test_pull_keyboard_interrupt_rebase_in_progress(mock_rebase, mock_warning, m
         return ""
 
     mock_run_command.side_effect = side_effect_fn
-    mock_rebase.return_value = True
+    mock_rebase.side_effect = [False, True]
 
     args = Namespace(branch="main")
-    with pytest.raises(SystemExit) as sys_exit:
-        pull_operation(args)
+    with patch("pygitgo.utils.interrupt.warning") as mock_interrupt_warning:
+        with pytest.raises(SystemExit) as sys_exit:
+            pull_operation(args)
 
     assert sys_exit.value.code == 130
     mock_run_command.assert_any_call(["git", "rebase", "--abort"])
-    mock_warning.assert_any_call("Pull interrupted (Ctrl+C).")
+    mock_interrupt_warning.assert_called_once_with("Pull interrupted (Ctrl+C).")
     mock_warning.assert_any_call("A rebase is in progress from the interrupted pull.")
     mock_success.assert_called_with("Branch 'main' found on remote.")
 

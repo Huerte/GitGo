@@ -8,8 +8,14 @@ import pytest
 @patch("pygitgo.commands.undo.run_command")
 @patch("pygitgo.commands.undo.success")
 def test_undo_commit_success(mock_success, mock_run_command):
+    mock_run_command.side_effect = [
+        "abc123",
+        GitCommandError(["git", "rev-parse", "--verify", "--quiet", "HEAD^2"]),
+        GitCommandError(["git", "merge-base", "--is-ancestor", "HEAD", "@{u}"]),
+        None,
+    ]
     undo_commit()
-    mock_run_command.assert_called_once_with(
+    mock_run_command.assert_any_call(
         ["git", "reset", "--soft", "HEAD~"],
         loading_msg="Undoing last commit...",
         ok_text="Last commit undone. Files are untouched."
@@ -19,25 +25,35 @@ def test_undo_commit_success(mock_success, mock_run_command):
 @patch("pygitgo.commands.undo.run_command")
 @patch("pygitgo.commands.undo.success")
 def test_undo_commit_initial_fallback(mock_success, mock_run_command):
-    mock_run_command.side_effect = [GitCommandError(["git", "reset"]), None]
+    mock_run_command.side_effect = [
+        "abc123",
+        GitCommandError(["git", "rev-parse", "--verify", "--quiet", "HEAD^2"]),
+        GitCommandError(["git", "merge-base", "--is-ancestor", "HEAD", "@{u}"]),
+        GitCommandError(["git", "reset"]),
+        None,
+    ]
     undo_commit()
-    assert mock_run_command.call_count == 2
     mock_run_command.assert_any_call(["git", "update-ref", "-d", "HEAD"], loading_msg="Undoing initial commit...", ok_text="Initial commit undone. Files are back to staged.")
 
 @patch("pygitgo.commands.undo.run_command")
 def test_undo_commit_total_failure(mock_run_command):
-    mock_run_command.side_effect = [GitCommandError(["git", "reset"]), GitCommandError(["git", "update-ref"])]
+    mock_run_command.side_effect = [
+        "abc123",
+        GitCommandError(["git", "rev-parse", "--verify", "--quiet", "HEAD^2"]),
+        GitCommandError(["git", "merge-base", "--is-ancestor", "HEAD", "@{u}"]),
+        GitCommandError(["git", "reset"]),
+        GitCommandError(["git", "update-ref"]),
+    ]
     with pytest.raises(GitGoError):
         undo_commit()
-    assert mock_run_command.call_count == 2
 
 
 @patch("pygitgo.commands.undo.run_command")
 @patch("pygitgo.commands.undo.success")
 def test_undo_add_success(mock_success, mock_run_command):
-    mock_run_command.side_effect = ["file.txt", None]
+    mock_run_command.side_effect = ["file.txt", "abc123", None]
     undo_add()
-    assert mock_run_command.call_count == 2
+    assert mock_run_command.call_count == 3
     mock_run_command.assert_any_call(
         ["git", "reset", "HEAD"],
         loading_msg="Clearing staging area...",
@@ -48,10 +64,10 @@ def test_undo_add_success(mock_success, mock_run_command):
 
 @patch("pygitgo.commands.undo.run_command")
 def test_undo_add_failure(mock_run_command):
-    mock_run_command.side_effect = ["file.txt", GitCommandError(["git", "reset", "HEAD"])]
+    mock_run_command.side_effect = ["file.txt", "abc123", GitCommandError(["git", "reset", "HEAD"])]
     with pytest.raises(GitCommandError):
         undo_add()
-    assert mock_run_command.call_count == 2
+    assert mock_run_command.call_count == 3
 
 
 CHANGED = [{"status": "M", "label": "modified", "path": "a.py"}, {"status": "??", "label": "new file", "path": "b.txt"}]
@@ -103,43 +119,57 @@ def test_undo_changes_backup_failure_discards_nothing(mock_confirm, mock_run_com
         undo_changes()
 
 
+@patch("pygitgo.commands.undo.confirm", return_value=True)
 @patch("pygitgo.commands.undo.run_command")
 @patch("pygitgo.commands.undo.success")
-def test_undo_link_success(mock_success, mock_run_command):
-    undo_link()
+def test_undo_link_success(mock_success, mock_run_command, mock_confirm):
+    mock_run_command.side_effect = [
+        "https://github.com/u/r.git",
+        "1",
+        "",
+        "abc1234 init",
+        "",
+        "",
+    ]
+    assert undo_link() is True
+    assert mock_confirm.call_args.kwargs.get("destructive") is True
     mock_run_command.assert_any_call(
         ["git", "remote", "remove", "origin"],
         loading_msg="Removing remote 'origin'...",
-        ok_text="Remote 'origin' removed."
+        ok_text="Remote 'origin' removed.",
     )
     mock_run_command.assert_any_call(
-        ["git", "reset", "--soft", "HEAD~"],
+        ["git", "update-ref", "-d", "HEAD"],
         loading_msg="Undoing initial commit...",
-        ok_text="Initial commit undone. Files are back to staged, ready to re-link."
+        ok_text="Initial commit undone. Files are back to staged, ready to re-link.",
     )
     mock_success.assert_not_called()
 
 
 @patch("pygitgo.commands.undo.run_command")
 def test_undo_link_no_remote(mock_run_command):
-    mock_run_command.side_effect = GitCommandError(["git", "remote", "remove", "origin"])
+    mock_run_command.side_effect = GitCommandError(["git", "remote", "get-url", "origin"])
     with pytest.raises(GitGoError, match="Could not remove remote"):
         undo_link()
 
 
+@patch("pygitgo.commands.undo.confirm", return_value=True)
 @patch("pygitgo.commands.undo.run_command")
 @patch("pygitgo.commands.undo.success")
-@patch("pygitgo.commands.undo.info")
-def test_undo_link_no_commit_to_reset(mock_info, mock_success, mock_run_command):
-    mock_run_command.side_effect = [None, GitCommandError(["git", "reset"])]
-    undo_link()
+def test_undo_link_no_commit_to_reset(mock_success, mock_run_command, mock_confirm):
+    mock_run_command.side_effect = [
+        "https://github.com/u/r.git",
+        GitCommandError(["git", "rev-list", "--count", "HEAD"]),
+        "",
+    ]
+    assert undo_link() is True
     mock_run_command.assert_any_call(
         ["git", "remote", "remove", "origin"],
         loading_msg="Removing remote 'origin'...",
-        ok_text="Remote 'origin' removed."
+        ok_text="Remote 'origin' removed.",
     )
+    assert not any(c.args[0][:2] == ["git", "update-ref"] for c in mock_run_command.call_args_list)
     mock_success.assert_not_called()
-    assert mock_info.call_count == 2
 
 
 def _push_run(unpushed="0", behind="0", extra=None):

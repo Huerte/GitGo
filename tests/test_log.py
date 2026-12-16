@@ -16,7 +16,8 @@ def test_log_operation_success(mocker, base_args):
     mock_run.side_effect = [
         "true",  # rev-parse --is-inside-work-tree
         "abc1234",  # rev-parse HEAD
-        "abc1234||User Name||2 hours ago||Initial commit"  # git log
+        "abc1234||User Name||2 hours ago||Initial commit",  # git log
+        "",  # _unpushed_hashes
     ]
     
     mock_branch = mocker.patch("pygitgo.commands.log.get_current_branch", return_value="main")
@@ -70,7 +71,8 @@ def test_log_with_branch_success(mocker, base_args):
     mock_run.side_effect = [
         "true",  # rev-parse --is-inside-work-tree
         "abc1234",  # rev-parse HEAD
-        "def5678||Bob||1 day ago||Feature added"  # git log
+        "def5678||Bob||1 day ago||Feature added",  # git log
+        "",  # _unpushed_hashes
     ]
     
     mocker.patch("pygitgo.commands.log.is_branch_exist", return_value=True)

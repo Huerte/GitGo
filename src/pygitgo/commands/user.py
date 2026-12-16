@@ -29,7 +29,7 @@ def user_operation(args):
     
     if action == 'login':
         if login():
-            banner("IDENTITY VERIFIED. ACCESS GRANTED.", "GITHUB SECURE KEYPAIR REGISTERED AND ENABLED.")
+            banner("Logged in.", "Your SSH key is registered on GitHub.")
     elif action == 'logout':
         logout()
     else:

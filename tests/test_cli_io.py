@@ -44,12 +44,31 @@ def test_success(mocker):
 
 def test_banner(mocker):
     mock_print = mocker.patch("builtins.print")
+    mocker.patch("sys.stdout.isatty", return_value=True)
     mocker.patch("shutil.get_terminal_size", return_value=os.terminal_size((80, 24)))
     
     banner("TITLE", "SUBTITLE")
     
     # Check that print was called to output the banner
     assert mock_print.call_count >= 4
+
+
+def test_assume_yes_does_not_answer_prompts_that_opt_out(monkeypatch):
+    from pygitgo.utils import cli_io
+
+    monkeypatch.setattr(cli_io, "_ASSUME_YES", True)
+    monkeypatch.setattr(cli_io, "has_terminal", lambda secret=False: False)
+    assert cli_io.confirm("ok? ") is True
+    assert cli_io.confirm("trust? ", allow_yes=False) is False
+
+
+def test_banner_non_tty_prints_plain_line(mocker):
+    mock_print = mocker.patch("builtins.print")
+    mocker.patch("sys.stdout.isatty", return_value=False)
+
+    banner("Pushed to origin/main.", "Local and remote are in sync.")
+
+    mock_print.assert_called_once_with("Pushed to origin/main. Local and remote are in sync.", end="\n")
 
 def test_quiet_mode(mocker):
     from pygitgo.utils.cli_io import set_verbosity, write
@@ -97,5 +116,26 @@ def test_supports_color_no_color_env(mocker):
     mocker.patch("os.environ", {"NO_COLOR": "1"})
     assert _supports_color() is False
 
+
+def test_confirm_eof_non_destructive_returns_false(mocker):
+    mocker.patch("builtins.input", side_effect=EOFError)
+    assert confirm("Proceed?") is False
+
+
+def test_confirm_eof_destructive_raises_gitgo_error(mocker):
+    import pytest
+    from pygitgo.exceptions import GitGoError
+    mocker.patch("builtins.input", side_effect=EOFError)
+    with pytest.raises(GitGoError, match="Nothing was changed"):
+        confirm("Proceed?", destructive=True)
+
+
+def test_ask_eof_raises_gitgo_error(mocker):
+    import pytest
+    from pygitgo.exceptions import GitGoError
+    from pygitgo.utils.cli_io import ask
+    mocker.patch("builtins.input", side_effect=EOFError)
+    with pytest.raises(GitGoError, match="Nothing was changed"):
+        ask("Name: ")
 
 

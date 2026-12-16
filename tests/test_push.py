@@ -147,7 +147,7 @@ def test_push_keyboard_interrupt_no_changes_made(mocker):
     mocker.patch("pygitgo.commands.push.git_commit", side_effect=KeyboardInterrupt)
     fake_run = mocker.patch("pygitgo.commands.push.run_command")
     fake_run.return_value = "initial_hash" 
-    fake_warning = mocker.patch("pygitgo.commands.push.warning")
+    fake_warning = mocker.patch("pygitgo.utils.interrupt.warning")
     mocker.patch("pygitgo.commands.push.info")
 
     fake_run.side_effect = lambda cmd, *a, **kw: "" if cmd == ["git", "status", "--porcelain"] else "initial_hash"
@@ -165,7 +165,7 @@ def test_push_keyboard_interrupt_commit_made(mocker):
     mocker.patch("pygitgo.commands.push.git_push", side_effect=KeyboardInterrupt)
     
     mocker.patch("pygitgo.commands.push.get_head_sha", side_effect=["old_hash", "new_hash"])
-    fake_warning = mocker.patch("pygitgo.commands.push.warning")
+    fake_warning = mocker.patch("pygitgo.utils.interrupt.warning")
     fake_info = mocker.patch("pygitgo.commands.push.info")
 
     args = Namespace(branch=None, message="Commit message", new=False, select=False)
@@ -177,7 +177,7 @@ def test_push_keyboard_interrupt_commit_made(mocker):
     fake_info.assert_any_call("Commit was saved locally on 'main' but was not pushed.")
 
 def test_push_interrupt_cleanup_exceptions(mocker):
-    mocker.patch("pygitgo.commands.push.get_current_branch", side_effect=Exception("error"))
+    mocker.patch("pygitgo.commands.push.get_current_branch", side_effect=GitCommandError(["branch"]))
     mocker.patch("pygitgo.commands.push.get_head_sha", side_effect=GitCommandError(["cmd"]))
     fake_run = mocker.patch("pygitgo.commands.push.run_command", side_effect=GitCommandError(["cmd"]))
     fake_warning = mocker.patch("pygitgo.commands.push.warning")
@@ -198,10 +198,12 @@ def test_push_unpushed_check_unknown_revision_error(mocker):
     mocker.patch("pygitgo.commands.push.get_current_branch", return_value="main")
     mocker.patch("pygitgo.commands.push.git_commit", return_value=False)
     mocker.patch("pygitgo.commands.push.run_command", side_effect=GitCommandError(["log"], stderr="fatal: unknown revision or path not in the working tree"))
-    fake_warning = mocker.patch("pygitgo.commands.push.warning")
+    mocker.patch("pygitgo.commands.push.has_any_commits", return_value=True)
+    fake_push = mocker.patch("pygitgo.commands.push.git_push")
+    mocker.patch("pygitgo.commands.push.banner")
     args = Namespace(branch=None, message="message", new=False, select=False)
     push_operation(args)
-    fake_warning.assert_any_call("\nBranch has no upstream yet. Push first to set it: 'gitgo push'.")
+    fake_push.assert_called_once_with("main")
 
 def test_push_unpushed_check_other_error(mocker):
     mocker.patch("pygitgo.commands.push.get_current_branch", return_value="main")

@@ -44,7 +44,7 @@ def new_operation(args):
         repo_url = repo_operation(args, silent=True)
 
         try:
-            link_core(repo_url, "Initial commit", silent=True, already_initialized=True, allow_sensitive=getattr(args, "allow_sensitive", False))
+            pushed = link_core(repo_url, "Initial commit", silent=True, already_initialized=True, allow_sensitive=getattr(args, "allow_sensitive", False))
         except GitGoError as e:
             error(str(e))
             from pygitgo.commands.repo import delete_github_repo_with_prompt, parse_repo_fullname
@@ -75,8 +75,12 @@ def new_operation(args):
                     info("Delete it at its Settings page, or run 'gitgo link' to finish setting it up.")
         sys.exit(130)
 
-    banner("PROJECT LAUNCHED. SCAFFOLDED, CREATED, AND DEPLOYED.", "LOCAL STRUCTURE ESTABLISHED AND REMOTE SYNCED.")
-
-    write()
-    info("Run 'gitgo undo link' to remove the remote and undo the initial commit.")
+    if pushed:
+        banner("Created GitHub repository and pushed.", repo_url)
+        write()
+        info("Run 'gitgo undo link' to remove the remote and undo the initial commit.")
+    else:
+        banner("Created GitHub repository.", repo_url)
+        write()
+        info("The folder is empty, so nothing was pushed. Add files, then run 'gitgo push'.")
 
