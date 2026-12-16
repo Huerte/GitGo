@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 from pathlib import Path
 import threading
+import atexit
 import sys
 import json
 
@@ -134,5 +135,13 @@ def check_for_updates(current_version):
 
 
 def check_for_updates_background(current_version):
+    # Scripts and CI never see the notice, so skip the network call there.
+    isatty = getattr(sys.stdin, "isatty", None)
+    if not (isatty and isatty()):
+        return None
     thread = threading.Thread(target=check_for_updates, args=(current_version,), daemon=True)
     thread.start()
+    # A daemon thread still inside urllib when Python shuts down can crash the
+    # process (seen as a segfault on macOS), so give it a moment to finish.
+    atexit.register(thread.join, REQUEST_TIMEOUT + 1)
+    return thread

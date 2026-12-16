@@ -136,6 +136,16 @@ def test_check_for_updates_pypi_returns_none(mocker):
 
 def test_check_for_updates_background_starts_thread(mocker):
     fake_thread = MagicMock()
+    mocker.patch("pygitgo.utils.update_checker.sys.stdin").isatty.return_value = True
     mocker.patch("pygitgo.utils.update_checker.threading.Thread", return_value=fake_thread)
+    fake_register = mocker.patch("pygitgo.utils.update_checker.atexit.register")
     check_for_updates_background("1.5.0")
     fake_thread.start.assert_called_once()
+    fake_register.assert_called_once_with(fake_thread.join, mocker.ANY)
+
+
+def test_check_for_updates_background_skips_without_terminal(mocker):
+    mocker.patch("pygitgo.utils.update_checker.sys.stdin").isatty.return_value = False
+    fake_thread_cls = mocker.patch("pygitgo.utils.update_checker.threading.Thread")
+    assert check_for_updates_background("1.5.0") is None
+    fake_thread_cls.assert_not_called()
