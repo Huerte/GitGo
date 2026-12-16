@@ -413,6 +413,6 @@ def ensure_ssh_agent(key_path, quiet=False):
     else:
         if not quiet:
             warning("SSH agent is not running. Key may not persist across sessions.")
-            info("Run:  eval $(ssh-agent) && ssh-add")
+            info("Run: eval $(ssh-agent) && ssh-add")
 
     return False

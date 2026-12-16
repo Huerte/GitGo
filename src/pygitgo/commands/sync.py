@@ -3,7 +3,7 @@ from pygitgo.utils.cli_io import info, error, warning, banner, write
 from pygitgo.commands.git_branch import get_current_branch
 from pygitgo.exceptions import GitCommandError, GitGoError
 from pygitgo.commands.pull import _pull_interrupt_cleanup
-from pygitgo.utils.executor import run_command
+from pygitgo.utils.executor import run_command, run_stdout, err_text
 from pygitgo.utils.config import get_config
 import sys
 
@@ -29,14 +29,12 @@ def sync_operation(args):
     if remote_exists:
         try:
             begin_pull_record(branch)
-            pull_result = run_command(
+            pull_stdout = run_stdout(
                 ["git", "pull", "--rebase", "--autostash", "origin", branch],
                 loading_msg=f"Downloading latest updates for '{branch}'...",
                 ok_text="Checked remote.",
-                return_complete=True,
             )
             finish_pull_record()
-            pull_stdout = pull_result.stdout if hasattr(pull_result, "stdout") else str(pull_result)
             if "already up to date" not in pull_stdout.lower():
                 info("Latest changes pulled from remote.")
         except KeyboardInterrupt:
@@ -45,12 +43,12 @@ def sync_operation(args):
             _pull_interrupt_cleanup()
             sys.exit(130)
         except GitCommandError as e:
-            error_msg = getattr(e, 'stderr', str(e)).lower()
+            error_msg = err_text(e).lower()
             if "conflict" in error_msg or "rebase in progress" in error_msg:
                 error("MERGE CONFLICT DETECTED DURING PULL!")
                 write()
                 info("Fix the conflicts in your editor, then run 'gitgo resolve'.", required=True)
-                raise GitGoError("Sync paused — resolve conflicts to continue.")
+                raise GitGoError("Sync paused: resolve conflicts to continue.")
             else:
                 raise GitGoError(f"Failed to pull from remote: {e}")
 
@@ -83,4 +81,4 @@ def sync_operation(args):
         info("Run 'gitgo push' to retry pushing.")
         sys.exit(130)
     
-    banner("SYNC COMPLETE. REMOTE AND LOCAL ARE ALIGNED.", "ALL CHANGES SAVED AND PUBLISHED.")
+    banner(f"Synced '{branch}' with origin/{branch}.")

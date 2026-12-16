@@ -5,8 +5,10 @@ from pygitgo.commands.git_branch import (
 from pygitgo.commands.stash import (
     git_stash_pop, git_stash_push, git_stash_apply, git_stash_drop
 )
+from pygitgo.commands.git_core import ensure_inside_git_repository, git_dir_path, is_rebase_in_progress
 from pygitgo.exceptions import GitCommandError, GitGoError
-from pygitgo.utils.executor import run_command
+from pygitgo.utils.executor import run_command, run_stdout, err_text
+from pathlib import Path
 import sys
 from pygitgo.utils.config import get_config
 
@@ -39,7 +41,7 @@ def _jump_interrupt_cleanup(original_branch, stashed_code, created_branch):
 
     try:
         current_branch = get_current_branch()
-    except Exception:
+    except GitCommandError:
         current_branch = original_branch
 
     if current_branch != original_branch:
@@ -59,6 +61,7 @@ def _jump_interrupt_cleanup(original_branch, stashed_code, created_branch):
 
 
 def jump_operation(args):
+    ensure_inside_git_repository()
     target_branch = args.branch
     sync = getattr(args, "sync", None)
     if not isinstance(sync, bool):
@@ -72,7 +75,7 @@ def jump_operation(args):
     try:
         has_changes = run_command(["git", "status", "--porcelain"], loading_msg="Checking for local changes...")
     except GitCommandError as e:
-        stderr = getattr(e, "stderr", str(e))
+        stderr = err_text(e)
         if "not a git repository" in stderr.lower():
             raise GitGoError("Not inside a git repository. Run 'gitgo init' or 'gitgo link' first.")
         raise GitGoError(f"Could not check repository status: {stderr}")
@@ -84,24 +87,32 @@ def jump_operation(args):
         if has_changes.strip():
             stash_result = git_stash_push(label="GitGo Jump Auto-Stash", loading_msg="Auto-saving local changes before switching...")
             if not stash_result:
-                from pathlib import Path
-                lock_file = Path(".git/index.lock")
+                git_dir = git_dir_path() or Path(".git")
+                lock_file = git_dir / "index.lock"
                 if lock_file.exists():
                     warning("A stale lock file is blocking git.")
                     info(f"Delete this file and try again: {lock_file.absolute()}")
-                elif Path(".git/rebase-merge").exists() or Path(".git/rebase-apply").exists():
+                elif is_rebase_in_progress():
                     warning("A rebase is in progress. Finish or abort it first.")
-                    info("Abort with:  gitgo resolve --abort")
+                    info("Abort with: gitgo resolve --abort")
                 else:
                     warning("Could not auto-save changes before switching.")
-                    info("Run:  git status   to see what is blocking the stash.")
+                    info("Run: git status to see what is blocking the stash.")
                 raise GitGoError("Jump aborted: could not save local changes.")
             stashed_code = True
 
         if not is_branch_exist(target_branch):
             write()
             warning(f"Branch '{target_branch}' does not exist.")
-            if not confirm(f"Create '{target_branch}' and switch to it? (y/n): "):
+            try:
+                confirmed = confirm(f"Create '{target_branch}' and switch to it? (y/n): ", require_tty=True)
+            except GitGoError:
+                if stashed_code:
+                    pop_result = git_stash_pop(loading_msg="Restoring your local changes...")
+                    if not pop_result:
+                        warning("Could not restore changes automatically. Run 'gitgo state list' to recover them.")
+                raise
+            if not confirmed:
                 info("Jump canceled.")
                 if stashed_code:
                     pop_result = git_stash_pop(loading_msg="Restoring your local changes...")
@@ -121,23 +132,21 @@ def jump_operation(args):
             if sync:
                 main_branch = get_main_branch()
                 try:
-                    pull_result = run_command(
+                    pull_stdout = run_stdout(
                         ["git", "pull", "--rebase", "--autostash", "origin", main_branch],
                         loading_msg=f"Syncing '{target_branch}' with latest from '{main_branch}'...",
                         ok_text=f"Checked '{main_branch}'.",
-                        return_complete=True,
                     )
-                    pull_stdout = pull_result.stdout if hasattr(pull_result, "stdout") else str(pull_result)
                     if "already up to date" in pull_stdout.lower():
                         info(f"'{target_branch}' was already up to date with '{main_branch}'.")
                     else:
                         info(f"'{target_branch}' synced with latest commits from '{main_branch}'.")
                 except GitCommandError as e:
-                    stderr = getattr(e, "stderr", str(e))
+                    stderr = err_text(e)
                     if "conflict" in stderr.lower() or "rebase in progress" in stderr.lower():
                         warning(f"Sync from '{main_branch}' hit a conflict.")
-                        info("Fix the conflict files, then run:  gitgo resolve")
-                        info("Or cancel the jump with:  gitgo resolve --abort")
+                        info("Fix the conflict files, then run: gitgo resolve")
+                        info("Or cancel the jump with: gitgo resolve --abort")
                     else:
                         warning(f"Could not sync from '{main_branch}': no remote or no internet.")
                         info(f"On '{target_branch}', but not yet synced with '{main_branch}'.")
@@ -168,7 +177,8 @@ def jump_operation(args):
                     warning("Could not clean up the temporary stash. Run 'gitgo state list' to remove it manually.")
 
         if not getattr(args, "nested", False):
-            banner("WORKSPACE RE-POSITIONED. TARGET DEPLOYMENT SECURED.", "ON TARGET BRANCH WITH RE-APPLIED STATE.")
+            sub = "Local changes carried over." if stashed_code else ""
+            banner(f"Switched to '{target_branch}'.", sub)
         return
 
     except KeyboardInterrupt:

@@ -48,7 +48,7 @@ def test_handle_rebase(mocker):
     with pytest.raises(GitGoError) as exc_info:
         handle_rebase()
 
-    assert "Push aborted — rebase conflict in progress." in str(exc_info.value)
+    assert "Push aborted: rebase conflict in progress." in str(exc_info.value)
     fake_warning.assert_called_once_with("Conflict detected during rebase.")
     assert fake_info.call_count == 4
 

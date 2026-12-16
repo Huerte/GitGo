@@ -372,7 +372,7 @@ def init_operation(args, standalone=False):
 
         if standalone:
             from pygitgo.utils.cli_io import banner
-            banner("LOCAL SCAFFOLD CONSTRUCTED.", "PROJECT STRUCTURE AND REPOSITORY INITIALIZED.")
+            banner(f"Created '{target_dir}'.", "Project files and Git repository initialized.")
             info(f"Next steps:\n  cd {target_dir}\n  gitgo repo\n  gitgo link <url>")
 
     except Exception as e:

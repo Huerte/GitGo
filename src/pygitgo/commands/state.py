@@ -1,4 +1,4 @@
-from pygitgo.utils.cli_io import info, success, warning, error, confirm, banner, write
+from pygitgo.utils.cli_io import info, success, warning, error, confirm, ask, banner, write
 from pygitgo.exceptions import GitCommandError, GitGoError
 from pygitgo.commands.git_core import ensure_inside_git_repository
 from pygitgo.commands.stash import (
@@ -89,7 +89,7 @@ def ask_state_id(save_states):
     write("Enter the ID (or 'q' to cancel):", required=True)
 
     while not proceed:
-        state_id = input(">> ").strip().lower()
+        state_id = ask(">> ").lower()
         if state_id == 'q':
             info("Load canceled.", required=True)
             return
@@ -116,7 +116,7 @@ def load_state(state_id=None):
         if state_id.isdigit():
             proceed = validate_state_id(state_id, save_states)
             if not proceed:
-                raise GitGoError("Load aborted — invalid state ID.")
+                raise GitGoError("Load aborted: invalid state ID.")
         else:
             raise GitGoError(f"Invalid argument '{state_id}' for load. Expected a state ID number.")
 
@@ -134,9 +134,8 @@ def load_state(state_id=None):
             info("Your current working tree may have conflicting or uncommitted changes.")
             info("Run 'git status' to see the current state of your files.")
             info("Your stash entries are still safe. Run 'gitgo state list' to see them.")
-            raise GitGoError("State load failed — resolve any conflicts first, then try again.")
-        success(f"State '{selected_state['message']}' restored.")
-        banner("WORKSPACE SNAPSHOT RESTORED.", "SECURE VAULT WORKSPACE RE-APPLIED TO TREE.")
+            raise GitGoError("State load failed: resolve any conflicts first, then try again.")
+        banner(f"Restored state '{selected_state['message']}'.")
 
     except KeyboardInterrupt:
         write()
@@ -168,8 +167,7 @@ def save_state(state_name=None):
     if not output:
         error(f"Failed to save state '{state_name}'.")
     else:
-        success(f"State '{state_name}' saved.")
-        banner("WORKSPACE SNAPSHOT CAPTURED.", "LOCAL EDITS PRESERVED IN GitGo SECURE VAULT.")
+        banner(f"Saved state '{state_name}'.")
 
 
 def delete_state(identifier=None, all_states=False):
@@ -198,14 +196,14 @@ def delete_state(identifier=None, all_states=False):
 
         state_id = identifier
         if not validate_state_id(state_id, save_states):
-            raise GitGoError("Delete aborted — invalid state ID.")
+            raise GitGoError("Delete aborted: invalid state ID.")
 
     selected_state = save_states[int(state_id) - 1]
 
     drop_result = git_stash_drop(stash_id=str(selected_state["stash_index"]))
     if not drop_result:
         error(f"Failed to delete state {state_id}.")
-        raise GitGoError("Delete failed — see above.")
+        raise GitGoError("Delete failed: see above.")
     success(f"State {state_id} deleted.")
 
 

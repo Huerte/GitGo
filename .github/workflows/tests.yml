@@ -50,6 +50,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
 
+      - name: Check writing style and runtime messages
+        run: python scripts/slop-check.py
+
       - name: Test with pytest
         run: python -m pytest tests/ -v
 

@@ -1,4 +1,4 @@
-from pygitgo.utils.cli_io import info, success, warning, error, write, confirm
+from pygitgo.utils.cli_io import info, success, warning, error, write, confirm, ask
 from pygitgo.exceptions import GitCommandError, GitGoError
 from pygitgo.utils.platform import get_platform
 from pygitgo.utils.executor import run_command
@@ -28,6 +28,26 @@ def _hostname_label():
         return "computer"
 
 
+def _maybe_switch_origin_to_ssh():
+    try:
+        remote_url = run_command(["git", "remote", "get-url", "origin"]).strip()
+    except GitCommandError:
+        return
+    if not remote_url or ssh_utils.is_ssh_url(remote_url):
+        return
+    if ssh_utils.get_remote_host(remote_url) != "github.com":
+        return
+    ssh_url = ssh_utils.convert_https_to_ssh(remote_url)
+    if not ssh_url:
+        return
+    if confirm("Your 'origin' uses HTTPS. Switch it to SSH so pushes use your key? (y/n): "):
+        run_command(
+            ["git", "remote", "set-url", "origin", ssh_url],
+            loading_msg="Switching remote 'origin' to SSH...",
+            ok_text=f"Remote 'origin' updated to {ssh_url}.",
+        )
+
+
 def _device_login():
     """Browser-based login: approve a code on GitHub, and GitGo registers the key itself.
 
@@ -47,7 +67,7 @@ def _device_login():
         write(required=True)
         if copy_to_clipboard(code):
             success("The code was copied to your clipboard.", required=True)
-        input("Press Enter to open GitHub, then paste the code and approve...")
+        ask("Press Enter to open GitHub, then paste the code and approve...")
         open_url(url)
         info("Waiting for you to approve on GitHub... (Ctrl+C to cancel)", required=True)
 
@@ -71,6 +91,7 @@ def _device_login():
     if ssh_utils.check_connection(ok_text="Login successful. You are connected.", fail_text="SSH key not recognised by GitHub."):
         _configure_ssh_signing(key_path)
         ensure_user_configure(default_email=email, default_username=username)
+        _maybe_switch_origin_to_ssh()
         return True
     return None
 
@@ -88,6 +109,7 @@ def login():
         if already_logged_in:
             _configure_ssh_signing(key_path)
             ensure_user_configure(default_username=ssh_utils.get_github_username())
+            _maybe_switch_origin_to_ssh()
             return True
 
         info("GitHub already accepts one of your existing SSH keys, so pushing works.", required=True)
@@ -111,7 +133,7 @@ def _manual_login():
     from .account import ensure_user_configure
 
     while True:
-        email = input("Enter your email for GitHub: ").strip()
+        email = ask("Enter your email for GitHub: ")
         if "@" in email and "." in email:
             break
         else:
@@ -147,13 +169,13 @@ def _manual_login():
 
     if copy_to_clipboard(pub_key.strip()):
         success("The key was copied to your clipboard.", required=True)
-        input("\nPress Enter to open GitHub, then paste it in the Key box...")
+        ask("\nPress Enter to open GitHub, then paste it in the Key box...")
     else:
-        input("\nOnce you've copied the key, press Enter to open GitHub...")
+        ask("\nOnce you've copied the key, press Enter to open GitHub...")
 
     open_url("https://github.com/settings/ssh/new")
 
-    input(
+    ask(
         "\nAfter adding both keys on GitHub,\n"
         "come back here and press Enter to verify the connection..."
     )
@@ -163,6 +185,7 @@ def _manual_login():
     if ssh_utils.check_connection(ok_text="Login successful. You are connected.", fail_text="SSH key not recognised by GitHub."):
         github_username = ssh_utils.get_github_username()
         ensure_user_configure(default_email=email, default_username=github_username)
+        _maybe_switch_origin_to_ssh()
         return True
 
     raw_output, timed_out, os_error = ssh_utils._get_cached_ssh_response()

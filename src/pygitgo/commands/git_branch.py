@@ -1,4 +1,4 @@
-from pygitgo.utils.cli_io import warning, error, info, confirm
+from pygitgo.utils.cli_io import warning, error, info, confirm, ask
 from pygitgo.exceptions import GitCommandError, GitGoError
 from pygitgo.utils.executor import run_command
 from pygitgo.utils.config import get_config
@@ -15,7 +15,7 @@ def get_current_branch(safe=False):
             warning("You are in a 'detached HEAD' state (not on any branch).", required=True)
             warning("If you switch away now, your current commits could be lost.", required=True)
             if confirm("Would you like to create a new branch here to save your work? (y/n): "):
-                new_branch = input("Enter a name for the new branch: ").strip()
+                new_branch = ask("Enter a name for the new branch: ")
                 if new_branch:
                     run_command(["git", "checkout", "-b", new_branch])
                     return new_branch
@@ -94,7 +94,7 @@ def git_new_branch(branch, ok_text=None):
     except GitCommandError:
         try:
             current = get_current_branch()
-        except Exception:
+        except GitCommandError:
             current = ""
 
         if current == branch:

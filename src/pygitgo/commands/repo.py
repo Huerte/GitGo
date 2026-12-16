@@ -1,5 +1,5 @@
 from pygitgo.utils import token_store
-from pygitgo.utils.cli_io import info, warning, banner, ok_mark, fail_mark
+from pygitgo.utils.cli_io import info, warning, banner, ok_mark, fail_mark, ask, require_terminal
 from pygitgo.utils.platform import open_url
 from pygitgo.exceptions import GitGoError
 import subprocess
@@ -19,16 +19,20 @@ def _clear_saved_token():
 
 
 def _prompt_for_token():
+    require_terminal(
+        "GitGo needs a GitHub token, and no terminal is attached to paste one. Set GITHUB_TOKEN instead.",
+        secret=True,
+    )
     info("GitGo needs a GitHub token to create repositories.")
     info("Required scope: repo")
     info("Tip: set 'Expiration' to 'No expiration' for a permanent token (Classic PAT only).")
     open_url(_TOKEN_URL)
 
-    import getpass
-    token = getpass.getpass(
+    token = ask(
         "After creating the token on GitHub,\n"
-        "come back here and paste it: "
-    ).strip()
+        "come back here and paste it: ",
+        secret=True,
+    )
 
     if not token:
         raise GitGoError("Cancelled. No repository was created.")
@@ -151,7 +155,7 @@ def repo_operation(args, silent=False):
         raise e
 
     if not silent:
-        banner("REMOTE TARGET ESTABLISHED. REPOSITORY READY.", "GITHUB TARGET CREATION CONFIRMED.")
+        banner("Created GitHub repository.", repo_url)
         info(f"\nTo connect and push your local code, run:\n  gitgo link {repo_url}")
     return repo_url
 
@@ -177,14 +181,18 @@ class MissingDeleteScope(GitGoError):
 
 def prompt_for_delete_token():
     """Ask for a one-time token with delete_repo. It is used once and never saved."""
+    require_terminal(
+        "Deleting a repository needs a delete_repo token, and no terminal is attached to paste one.",
+        secret=True,
+    )
     info("Deleting a repository needs a token with the 'delete_repo' scope.")
     info("GitGo's saved token deliberately does not have it. This one is used once and not stored.")
     open_url(_DELETE_TOKEN_URL)
 
-    import getpass
-    token = getpass.getpass(
-        "Create the token on GitHub, paste it here (Enter to skip): "
-    ).strip()
+    token = ask(
+        "Create the token on GitHub, paste it here (Enter to skip): ",
+        secret=True,
+    )
     if not token:
         raise GitGoError("Skipped. The repository was not deleted.")
     return token

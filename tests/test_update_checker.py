@@ -77,12 +77,12 @@ def test_get_latest_version_success(mocker):
     fake_response.read.return_value = json.dumps({"info": {"version": "1.6.0"}}).encode("utf-8")
     fake_response.__enter__ = lambda s: s
     fake_response.__exit__ = MagicMock(return_value=False)
-    mocker.patch("pygitgo.utils.update_checker.urllib.request.urlopen", return_value=fake_response)
+    mocker.patch("urllib.request.urlopen", return_value=fake_response)
     assert get_latest_version() == "1.6.0"
 
 
 def test_get_latest_version_network_failure(mocker):
-    mocker.patch("pygitgo.utils.update_checker.urllib.request.urlopen", side_effect=Exception("timeout"))
+    mocker.patch("urllib.request.urlopen", side_effect=Exception("timeout"))
     assert get_latest_version() is None
 
 

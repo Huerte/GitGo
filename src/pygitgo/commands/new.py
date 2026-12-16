@@ -75,7 +75,7 @@ def new_operation(args):
                     info("Delete it at its Settings page, or run 'gitgo link' to finish setting it up.")
         sys.exit(130)
 
-    banner("PROJECT LAUNCHED. SCAFFOLDED, CREATED, AND DEPLOYED.", "LOCAL STRUCTURE ESTABLISHED AND REMOTE SYNCED.")
+    banner("Created GitHub repository and pushed.", repo_url)
 
     write()
     info("Run 'gitgo undo link' to remove the remote and undo the initial commit.")

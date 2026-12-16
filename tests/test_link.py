@@ -118,6 +118,7 @@ def test_link_core_already_initialized_commits_and_pushes(mocker):
     mocker.patch("pygitgo.commands.link.validate_repo_url", return_value=True)
     mocker.patch("pygitgo.commands.link.check_connection", return_value=True)
     mocker.patch("pygitgo.commands.link.convert_https_to_ssh", return_value="git@github.com:user/repo.git")
+    mocker.patch("pygitgo.commands.link.confirm", return_value=True)
     fake_init = mocker.patch("pygitgo.commands.link.git_init")
     fake_commit = mocker.patch("pygitgo.commands.link.git_commit", return_value=True)
     fake_add_remote = mocker.patch("pygitgo.commands.link.add_remote_origin")
@@ -228,7 +229,7 @@ def test_link_core_ssh_check_fails(mocker):
     mocker.patch("pygitgo.commands.link.banner")
 
     link_core("https://github.com/user/repo.git", "message", silent=True)
-    fake_warning.assert_called_once_with("SSH check failed. Using HTTPS — you may be prompted for credentials on push.")
+    fake_warning.assert_called_once_with("SSH check failed. Using HTTPS: you may be prompted for credentials on push.")
 
 def test_link_core_branch_fails(mocker):
     mocker.patch("pygitgo.commands.link.validate_repo_url", return_value=True)

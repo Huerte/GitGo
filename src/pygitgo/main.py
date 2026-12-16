@@ -1,25 +1,9 @@
-from pygitgo.utils.update_checker import check_for_updates_background, check_for_updates, cached_update_notice
-from pygitgo.utils.cli_io import info, warning, error, write, _highlight_cmd
+from pygitgo.utils.update_checker import check_for_updates_background, cached_update_notice
+from pygitgo.utils.cli_io import info, warning, error, write, _highlight_cmd, set_verbosity
 from pygitgo.utils.bootstrap import ensure_first_run_setup
-from pygitgo.commands.resolve import resolve_operation
-from pygitgo.commands.config import config_operation
-from pygitgo.commands.state import state_operation
-from pygitgo.commands.undo import undo_operation
-from pygitgo.commands.pull import pull_operation
-from pygitgo.commands.jump import jump_operation
-from pygitgo.commands.link import link_operation
-from pygitgo.commands.push import push_operation
-from pygitgo.commands.user import user_operation
-from pygitgo.commands.repo import repo_operation
-from pygitgo.commands.init import init_operation
-from pygitgo.commands.sync import sync_operation
-from pygitgo.commands.tag import tag_operation
-from pygitgo.commands.log import log_operation
-from pygitgo.commands.new import new_operation
-from pygitgo.utils.cli_io import set_verbosity
-from pygitgo.utils.banner import show_banner
-from pygitgo.exceptions import GitGoError
+from pygitgo.exceptions import DeclinedError, GitGoError
 import argparse
+from importlib import import_module
 import sys
 
 
@@ -51,7 +35,9 @@ def _add_subcommand(subparsers, name, help, epilog=None, description=None):
         kwargs["epilog"] = epilog
     if description is not None:
         kwargs["description"] = description
-    return subparsers.add_parser(name, **kwargs)
+    sub = subparsers.add_parser(name, **kwargs)
+    sub.add_argument("-y", "--yes", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    return sub
 
 
 def main():
@@ -62,8 +48,9 @@ def main():
     )
     
     parser.add_argument("-v", "-V", "--version", action="store_true", help="show program's version number and exit")
-    parser.add_argument("-r", "--ready", action="store_true", help="Check tool readiness")
+    parser.add_argument("-r", "--ready", action="store_true", help=argparse.SUPPRESS)
 
+    parser.add_argument("-y", "--yes", action="store_true", help="Answer yes to non-destructive confirmation prompts")
     parser.add_argument("-q", "--quiet", action="store_true", help="Hide all non-error output")
     parser.add_argument("--verbose", action="store_true", help="Enable verbose debug output")
 
@@ -188,6 +175,7 @@ def main():
         )
     )
     undo_parser.add_argument("--permanent", action="store_true", help="With 'changes': discard without saving a backup first")
+    undo_parser.add_argument("--local-only", action="store_true", help="With 'commit': undo a pushed commit locally without touching the remote")
     undo_parser.add_argument(
         "action",
         choices=["commit", "add", "changes", "link", "push", "pull"],
@@ -379,53 +367,67 @@ def main():
 
     args = parser.parse_args()
 
-    set_verbosity(quiet=args.quiet, verbose=getattr(args, 'verbose', False))
+    set_verbosity(
+        quiet=args.quiet,
+        verbose=getattr(args, 'verbose', False),
+        assume_yes=getattr(args, 'yes', False),
+    )
 
     if getattr(args, 'version', False):
         current_v = get_version()
         print(f"GitGo {current_v}")
-        print(f"Support GitGo: https://ko-fi.com/huerte")
-        check_for_updates(current_v)
+        print("Support GitGo: https://ko-fi.com/huerte")
+        notice = cached_update_notice(current_v)
+        if notice:
+            print(notice)
         return
 
     if args.ready:
-        info("ALL UNITS ONLINE. GitGo STANDING BY. AWAITING COMMANDS...")
-        check_for_updates(get_version())
+        print(f"GitGo {get_version()}")
         return
 
     if not args.command:
+        from pygitgo.utils.banner import show_banner
         show_banner()
         return
 
     ensure_first_run_setup()
     check_for_updates_background(get_version())
 
-    COMMANDS = {
-        "push": push_operation,
-        "link": link_operation,
-        "jump": jump_operation,
-        "state": state_operation,
-        "user": user_operation,
-        "resolve": resolve_operation,
-        "config": config_operation,
-        "undo": undo_operation,
-        "pull": pull_operation,
-        "repo": repo_operation,
-        "new": new_operation,
-        "init": lambda a: init_operation(a, standalone=True),
-        "log": log_operation,
-        "sync": sync_operation,
-        "tag": tag_operation,
+    COMMAND_TARGETS = {
+        "push": ("pygitgo.commands.push", "push_operation"),
+        "link": ("pygitgo.commands.link", "link_operation"),
+        "jump": ("pygitgo.commands.jump", "jump_operation"),
+        "state": ("pygitgo.commands.state", "state_operation"),
+        "user": ("pygitgo.commands.user", "user_operation"),
+        "resolve": ("pygitgo.commands.resolve", "resolve_operation"),
+        "config": ("pygitgo.commands.config", "config_operation"),
+        "undo": ("pygitgo.commands.undo", "undo_operation"),
+        "pull": ("pygitgo.commands.pull", "pull_operation"),
+        "repo": ("pygitgo.commands.repo", "repo_operation"),
+        "new": ("pygitgo.commands.new", "new_operation"),
+        "init": ("pygitgo.commands.init", "init_operation"),
+        "log": ("pygitgo.commands.log", "log_operation"),
+        "sync": ("pygitgo.commands.sync", "sync_operation"),
+        "tag": ("pygitgo.commands.tag", "tag_operation"),
     }
 
     try:
-        handler = COMMANDS.get(args.command)
-        if handler:
-            handler(args)
+        target = COMMAND_TARGETS.get(args.command)
+        if target:
+            mod_name, attr_name = target
+            handler = getattr(import_module(mod_name), attr_name)
+            if args.command == "init":
+                handler(args, standalone=True)
+            else:
+                handler(args)
             notice = cached_update_notice(get_version())
             if notice:
                 write()
                 write(notice)
+    except DeclinedError as e:
+        error(f"{e}")
+        sys.exit(3)
     except GitGoError as e:
         error(f"{e}")
         sys.exit(1)

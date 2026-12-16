@@ -1,24 +1,8 @@
 # Contributing to GitGo
 
-Thanks for considering a contribution. This guide covers everything you need to go from zero to a submitted pull request.
-
----
-
-## Table of Contents
-
-- [Code of Conduct](#code-of-conduct)
-- [Getting Started](#getting-started)
-- [Project Structure](#project-structure)
-- [Running Tests](#running-tests)
-- [Making Changes](#making-changes)
-- [Submitting a Pull Request](#submitting-a-pull-request)
-- [Good First Issues](#good-first-issues)
-
----
-
 ## Code of Conduct
 
-Please note that this project is released with a [Contributor Code of Conduct](CODE_OF_CONDUCT.md). By participating in this project you agree to abide by its terms.
+This project uses the [Contributor Code of Conduct](CODE_OF_CONDUCT.md). By participating you agree to follow it.
 
 ---
 
@@ -216,3 +200,15 @@ If nothing here fits, check the [open issues](https://github.com/Huerte/GitGo/is
 ---
 
 If you have a question that isn't covered here, open an issue and ask. No question is too basic.
+
+---
+
+## Writing Style and Output Rules
+
+1. State what happened, then what to do. Include counts and names in success lines.
+2. One signal per event: spinner while waiting, one result line after.
+3. Replace generic reassurance with where the work is (for example, `Your edits are in stash 2`).
+4. Use Git's words: `stash`, `rebase`, `commit`, `branch`, `remote`.
+5. Plain punctuation: periods and colons. No em dashes, no exclamation marks, no all-caps sentences in runtime output.
+6. Comments explain *why*, not *what*.
+7. Avoid filler words in docs, runtime messages, and changelogs: `seamless`, `robust`, `powerful`, `effortless`, `comprehensive`, `streamline`, `leverage`, `utilize`, `ensure that`, `in order to`, `simply`, `just`, `please note`, `make sure to`, `everything you need`. Run `python scripts/slop-check.py` to check.

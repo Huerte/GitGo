@@ -1,4 +1,4 @@
-from pygitgo.utils.cli_io import info, success, warning, error, write
+from pygitgo.utils.cli_io import info, success, warning, error, write, ask
 from pygitgo.utils.executor import run_command
 from pygitgo.exceptions import GitCommandError
 from pygitgo.utils.colors import BLUE, RESET
@@ -52,13 +52,13 @@ def ensure_user_configure(default_email=None, default_username=None):
         new_username = default_username
         info(f"Using GitHub username: {new_username}")
     else:
-        new_username = input("Enter your Username (for commits): ").strip()
+        new_username = ask("Enter your Username (for commits): ")
     
     prompt_email = "Enter your Email (for commits)"
     if default_email:
         prompt_email += f" [{default_email}]"
     
-    new_email = input(f"{prompt_email}: ").strip()
+    new_email = ask(f"{prompt_email}: ")
     
     if not new_email and default_email:
         new_email = default_email

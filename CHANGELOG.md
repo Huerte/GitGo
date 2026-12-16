@@ -10,6 +10,28 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 - `gitgo tag` lists local tags and creates lightweight or annotated tags at HEAD. Use `--from-manifest` to read the version from `package.json` or `pyproject.toml`.
+- Added global `-y`/`--yes` to confirm non-destructive prompts in scripts and IDE tasks; destructive prompts still require an interactive terminal.
+- Added `--local-only` to `gitgo undo commit` to allow undoing an already-pushed commit locally when intended.
+- Added `.gitattributes` for consistent line endings across Windows and Unix checkouts.
+
+### Changed
+- Commands that are declined or need confirmation without a terminal now exit with code `3`; `gitgo resolve` exits `0` when no conflict is in progress.
+- `gitgo push` no longer rewrites HTTPS remote URLs to SSH or runs an SSH check on every push; SSH switching now happens behind a prompt in `gitgo link` and `gitgo user login`.
+- Lazy-loaded command modules and `urllib.request`, and removed synchronous network update checks from `--version` and `--ready`.
+- Release workflow now runs the test matrix and smoke-tests the built wheel and Windows executable before publishing.
+
+### Fixed
+- `gitgo undo commit` now refuses merge commits and commits already on the upstream unless `--local-only` is given.
+- `gitgo undo add` now works on an unborn branch with no commits yet.
+- `gitgo jump` now checks that you are inside a Git repository before running branch lookups.
+- `gitgo push` with no upstream and local commits now pushes those commits instead of telling you to run `gitgo push` again.
+
+### Fixed
+- `gitgo undo link` now asks for confirmation, refuses repositories with more than one commit or a commit already on a remote, and undoes a single unpushed initial commit cleanly.
+- `gitgo push`, `gitgo sync`, `gitgo link`, and `gitgo new` now stage the whole repository (`git add -A`), unstage excluded secret files from the repository root, and write `.gitignore` entries at the repository root when run from a subfolder.
+- `gitgo resolve`, `gitgo resolve --abort`, `gitgo undo pull`, and `gitgo jump` now locate Git state files through `git rev-parse` instead of `.git/...` relative to the current directory, fixing subfolder and worktree runs.
+- Interactive prompts now check for an attached terminal and handle closed standard input as a clean error instead of raising `EOFError`.
+- Commit messages keep leading and trailing quotes and apostrophes instead of stripping them.
 
 ## [1.11.0] - 2026-10-19
 

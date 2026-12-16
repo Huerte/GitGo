@@ -107,3 +107,15 @@ def run_command(command, return_complete=False, loading_msg=None, ok_text=None, 
                 warning("Fix declined. Operations in this directory will continue to fail.")
 
         raise GitCommandError(command, stderr=stderr, returncode=returncode)
+
+
+def run_stdout(command, **kwargs):
+    """Run a command with return_complete=True and return raw stdout without stripping."""
+    kwargs["return_complete"] = True
+    result = run_command(command, **kwargs)
+    return result.stdout if hasattr(result, "stdout") else str(result)
+
+
+def err_text(exc):
+    """Return the most informative error text from a GitCommandError or OSError."""
+    return getattr(exc, "stderr", "") or str(exc)

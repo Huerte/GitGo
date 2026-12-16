@@ -166,16 +166,9 @@ git push -u origin feat/your-feature-name
 
 <img src="../assets/guides/first-contribution/step-7-1.png" alt="Terminal showing all three commands completed" height="300">
 
-> [!TIP]
-> **The GitGo Advantage**
->
-> Those three commands above can be replaced with one:
-> ```bash
-> gitgo push feat/your-feature-name "fix: corrected the spelling in README"
-> ```
-> GitGo stages, commits, and pushes in one shot.
->
-> <img src="../assets/guides/first-contribution/step-7-2.png" alt="Terminal showing gitgo push command execution" height="300">
+With GitGo installed, those three commands can also be run as: `gitgo push feat/your-feature-name "fix: corrected the spelling in README"`.
+
+<img src="../assets/guides/first-contribution/step-7-2.png" alt="Terminal showing gitgo push command execution" height="300">
 
 ## Step 8: Open a Pull Request
 

@@ -110,7 +110,7 @@ def test_sync_merge_conflict(mock_run_command, mock_get_branch, mock_ensure_insi
     mock_run_command.side_effect = side_effect
 
     args = Namespace(message="msg")
-    with pytest.raises(GitGoError, match="Sync paused — resolve conflicts to continue"):
+    with pytest.raises(GitGoError, match="Sync paused: resolve conflicts to continue"):
         sync_operation(args)
 
 @patch("pygitgo.commands.sync.ensure_inside_git_repository")

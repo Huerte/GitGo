@@ -1,10 +1,10 @@
 from pygitgo.commands.git_branch import git_new_branch, get_current_branch, is_branch_exist, get_head_sha, suggest_branch
 from pygitgo.commands.staging import get_changed_files, display_file_picker, selective_stage
-from pygitgo.utils.cli_io import info, warning, success, confirm, banner, write
-from pygitgo.commands.git_core import git_commit, git_push, ensure_inside_git_repository
+from pygitgo.utils.cli_io import info, warning, success, confirm, banner, write, has_terminal
+from pygitgo.commands.git_core import git_commit, git_push, ensure_inside_git_repository, has_any_commits
 from pygitgo.exceptions import GitCommandError, GitGoError
 from pygitgo.commands.jump import jump_operation
-from pygitgo.utils.executor import run_command
+from pygitgo.utils.executor import run_command, err_text
 from pygitgo.utils.config import get_config
 from argparse import Namespace
 import sys
@@ -13,7 +13,7 @@ import sys
 def _push_interrupt_cleanup(original_branch, original_head, created_branch):
     try:
         current_branch = get_current_branch()
-    except Exception:
+    except GitCommandError:
         current_branch = original_branch
 
     try:
@@ -77,7 +77,7 @@ def push_operation(args):
             git_new_branch(branch)
             created_branch = branch
         else:
-            if branch and not message and not is_branch_exist(branch) and sys.stdin.isatty():
+            if branch and not message and not is_branch_exist(branch) and has_terminal():
                 suggestion = suggest_branch(branch)
                 if suggestion and confirm(
                     f"'{branch}' is not a branch. Did you mean the branch '{suggestion}'? "
@@ -148,15 +148,20 @@ def push_operation(args):
                         warning("Make some changes first before using GitGo to commit and push.")
                         return
                 except GitCommandError as e:
-                    stderr = getattr(e, "stderr", str(e))
+                    stderr = err_text(e)
                     if "unknown revision" in stderr or "bad revision" in stderr:
-                        warning("\nBranch has no upstream yet. Push first to set it: 'gitgo push'.")
+                        if has_any_commits():
+                            info("\nNo upstream branch yet. Pushing local commits...")
+                            git_push(branch)
+                        else:
+                            warning("\nNo commits yet. Make a commit first, then run 'gitgo push'.")
+                            return
                     else:
                         warning(f"\nCould not verify remote status: {stderr or 'unknown error'}")
-                        info("Check your remote with:  git remote -v")
-                    return
+                        info("Check your remote with: git remote -v")
+                        return
 
-        banner("MISSION COMPLETE. ALL TARGETS COMMITTED AND PUSHED.", "REMOTE TARGETS ALIGNED WITH LOCAL EDITS.")
+        banner(f"Pushed to origin/{branch}.", "Local and remote are in sync.")
 
         write()
         if auto_switched_from:

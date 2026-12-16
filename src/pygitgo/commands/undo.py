@@ -7,7 +7,35 @@ import sys
 import time
 
 
-def undo_commit():
+def undo_commit(local_only=False):
+    try:
+        run_command(["git", "rev-parse", "--verify", "HEAD"])
+    except GitCommandError:
+        raise GitGoError("No commits to undo.")
+
+    try:
+        run_command(["git", "rev-parse", "--verify", "--quiet", "HEAD^2"])
+    except GitCommandError:
+        pass
+    else:
+        raise GitGoError(
+            "The last commit is a merge commit, so 'gitgo undo commit' cannot safely undo it.\n"
+            "Use 'git reset --merge ORIG_HEAD' or 'git revert -m 1 HEAD' with plain git."
+        )
+
+    if not local_only:
+        try:
+            run_command(["git", "merge-base", "--is-ancestor", "HEAD", "@{u}"])
+        except GitCommandError:
+            pass
+        else:
+            last_commit = run_command(["git", "log", "-1", "--format=%h %s"]).strip()
+            raise GitGoError(
+                f"That commit ({last_commit}) is already on the remote.\n"
+                "Undoing it only locally will make your next push fail.\n"
+                "Use 'gitgo undo push' to remove it from the remote too, or add --local-only."
+            )
+
     try:
         run_command(["git", "reset", "--soft", "HEAD~"], loading_msg="Undoing last commit...", ok_text="Last commit undone. Files are untouched.")
     except GitCommandError:
@@ -27,7 +55,16 @@ def undo_add():
     except GitCommandError:
         pass
 
-    run_command(["git", "reset", "HEAD"], loading_msg="Clearing staging area...", ok_text="Staging cleared. Files are back to unstaged.")
+    try:
+        run_command(["git", "rev-parse", "--verify", "HEAD"])
+        has_head = True
+    except GitCommandError:
+        has_head = False
+
+    if has_head:
+        run_command(["git", "reset", "HEAD"], loading_msg="Clearing staging area...", ok_text="Staging cleared. Files are back to unstaged.")
+    else:
+        run_command(["git", "rm", "--cached", "-r", "-q", "."], loading_msg="Clearing staging area...", ok_text="Staging cleared. Files are back to unstaged.")
     return True
 
 
@@ -56,7 +93,7 @@ def undo_changes(permanent=False):
             return False
     else:
         info("GitGo saves a backup first, so you can get everything back with 'gitgo state load'.")
-        if not confirm("Discard these changes? (y/n): "):
+        if not confirm("Discard these changes? (y/n): ", require_tty=True):
             info("Canceled. Your files are safe.")
             return False
 
@@ -97,17 +134,77 @@ def undo_changes(permanent=False):
 
 def undo_link():
     try:
-        run_command(["git", "remote", "remove", "origin"], loading_msg="Removing remote 'origin'...", ok_text="Remote 'origin' removed.")
-    except GitCommandError as e:
+        remote_url = run_command(["git", "remote", "get-url", "origin"]).strip()
+    except GitCommandError:
         raise GitGoError(
-            f"Could not remove remote 'origin'. Is one set? Details: {e}"
+            "Could not remove remote 'origin': no 'origin' remote is configured. Nothing was changed."
         )
 
     try:
-        run_command(["git", "reset", "--soft", "HEAD~"], loading_msg="Undoing initial commit...", ok_text="Initial commit undone. Files are back to staged, ready to re-link.")
-    except GitCommandError:
-        info("Remote removed. Could not undo the commit (none or multiple found).")
-        info("Run 'gitgo undo commit' separately if needed.")
+        commit_count = int(run_command(["git", "rev-list", "--count", "HEAD"]).strip() or 0)
+    except (GitCommandError, ValueError):
+        commit_count = 0
+
+    remote_refs = ""
+    if commit_count >= 1:
+        try:
+            remote_refs = run_command(["git", "branch", "-r", "--contains", "HEAD"]).strip()
+        except GitCommandError:
+            remote_refs = ""
+
+    if commit_count > 1:
+        remote_note = " and the remote already has them" if remote_refs else ""
+        raise GitGoError(
+            f"This repository has {commit_count} commits{remote_note}.\n"
+            "'undo link' only reverses a fresh 'gitgo link'. Nothing was changed.\n"
+            "To remove only the remote, run:\n"
+            "  git remote remove origin"
+        )
+
+    if commit_count == 1 and remote_refs:
+        raise GitGoError(
+            "The initial commit is already on the remote.\n"
+            "'undo link' does not reset commits that exist on a remote. Nothing was changed.\n"
+            "To remove only the remote, run:\n"
+            "  git remote remove origin"
+        )
+
+    if commit_count == 1:
+        try:
+            last_commit = run_command(["git", "log", "-1", "--format=%h %s"]).strip()
+        except GitCommandError:
+            last_commit = "HEAD"
+        warning(f"This will remove remote 'origin' ({remote_url}) and undo commit {last_commit}.")
+        info("Your files will stay staged in the working tree.")
+        if not confirm("Undo link and remove remote 'origin'? (y/n): ", destructive=True):
+            info("Canceled. Nothing was changed.")
+            return False
+    else:
+        warning(f"This will remove remote 'origin' ({remote_url}).")
+        if not confirm("Remove remote 'origin'? (y/n): ", destructive=True):
+            info("Canceled. Nothing was changed.")
+            return False
+
+    try:
+        run_command(
+            ["git", "remote", "remove", "origin"],
+            loading_msg="Removing remote 'origin'...",
+            ok_text="Remote 'origin' removed.",
+        )
+    except GitCommandError as e:
+        raise GitGoError(f"Could not remove remote 'origin': {e.stderr or e}")
+
+    if commit_count == 1:
+        try:
+            run_command(
+                ["git", "update-ref", "-d", "HEAD"],
+                loading_msg="Undoing initial commit...",
+                ok_text="Initial commit undone. Files are back to staged, ready to re-link.",
+            )
+        except GitCommandError as e:
+            raise GitGoError(
+                f"Remote 'origin' was removed, but the initial commit could not be undone: {e.stderr or e}"
+            )
     return True
 
 
@@ -153,7 +250,7 @@ def undo_push():
     try:
         run_command(["git", "reset", "--soft", "HEAD~"], loading_msg="Reverting last commit locally...", ok_text="Last commit reverted locally.")
     except GitCommandError as e:
-        raise GitGoError(f"Undo failed — no previous commit to revert. Details: {e}")
+        raise GitGoError(f"Undo failed: no previous commit to revert. Details: {e}")
 
     try:
         run_command(
@@ -176,7 +273,7 @@ def undo_operation(args):
 
     success_flag = False
     if action == "commit":
-        success_flag = undo_commit()
+        success_flag = undo_commit(local_only=getattr(args, "local_only", False) is True)
     elif action == "add":
         success_flag = undo_add()
     elif action == "changes":
@@ -191,4 +288,4 @@ def undo_operation(args):
         raise GitGoError(f"Unknown undo operation: {action}")
 
     if success_flag:
-        banner("ACTION ROLLBACK. WORKSPACE RESTORED.", "PREVIOUS STATE RE-ESTABLISHED SUCCESSFULLY.")
+        banner(f"Undid {action}.")

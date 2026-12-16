@@ -1,6 +1,6 @@
 from pygitgo.exceptions import GitCommandError, GitGoError
 from pygitgo.utils.cli_io import info, warning, error, write
-from pygitgo.utils.executor import run_command
+from pygitgo.utils.executor import run_command, run_stdout, err_text
 
 
 def add_remote_origin(repo_url):
@@ -21,8 +21,8 @@ def confirm_remote_link(ok_text=None):
         run_command(["git", "ls-remote", "origin"], loading_msg="Testing connection to remote...", ok_text=ok_text)
         return True
     except GitCommandError as e:
-        stderr = getattr(e, "stderr", str(e))
-        info("Run:  git remote -v   to inspect your current remote.")
+        stderr = err_text(e)
+        info("Run: git remote -v to inspect your current remote.")
         if "could not resolve" in stderr.lower():
             raise GitGoError("Connection failed: DNS lookup failed for the remote host. Check your internet.")
         elif "permission denied" in stderr.lower():
@@ -30,7 +30,7 @@ def confirm_remote_link(ok_text=None):
         elif stderr:
             raise GitGoError(f"Connection failed: {stderr}")
         else:
-            raise GitGoError("Connection failed — verify the URL and your SSH key.")
+            raise GitGoError("Connection failed: verify the URL and your SSH key.")
 
 
 def check_and_sync_branch(branch):
@@ -47,8 +47,7 @@ def check_and_sync_branch(branch):
                 )
                 if behind_check and int(behind_check) > 0:
                     warning(f"Local branch is behind remote by {behind_check} commit(s). Pulling changes...")
-                    pull_result = run_command(["git", "pull", "--rebase", "origin", branch], loading_msg="Pulling changes from remote...", ok_text="Checked remote.", return_complete=True)
-                    pull_stdout = pull_result.stdout if hasattr(pull_result, "stdout") else str(pull_result)
+                    pull_stdout = run_stdout(["git", "pull", "--rebase", "origin", branch], loading_msg="Pulling changes from remote...", ok_text="Checked remote.")
                     if "already up to date" not in pull_stdout.lower():
                         info("Synced with remote.")
                 else:
@@ -67,4 +66,4 @@ def handle_rebase():
     info("    git add <files>")
     info("    gitgo resolve")
     info("When finished, run 'gitgo push <branch> <message>' again.")
-    raise GitGoError("Push aborted — rebase conflict in progress.")
+    raise GitGoError("Push aborted: rebase conflict in progress.")

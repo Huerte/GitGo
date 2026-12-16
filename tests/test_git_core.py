@@ -77,113 +77,34 @@ def test_git_init_fallback(mocker):
 def test_git_push_already_ssh(mocker):
     fake_run = mocker.patch(
         'pygitgo.commands.git_core.run_command',
-        side_effect=[
-            'git@github.com:user/repo.git\n', None
-        ]
+        return_value=None,
     )
-    mocker.patch('pygitgo.commands.git_core.is_ssh_url', return_value=True)
 
     branch = 'main'
     git_push(branch)
 
-    fake_run.assert_called_with(
+    fake_run.assert_called_once_with(
         ["git", "push", "-u", "origin", branch], 
         loading_msg=f"Pushing to remote branch '{branch}'...",
         ok_text=f"Pushed to remote branch '{branch}'.",
         err_text="Push failed: verify your remote URL and SSH key, then try again."
     )
 
-def test_git_push_no_remote(mocker):
-    fake_run = mocker.patch(
-        'pygitgo.commands.git_core.run_command', 
-        side_effect=[
-            GitCommandError(["git", "remote", "get-url"]),
-            "pushed"
-        ]
-    )
+def test_git_push_never_rewrites_remote_url(mocker):
+    fake_run = mocker.patch('pygitgo.commands.git_core.run_command', return_value=None)
+    git_push('main')
+    for call in fake_run.call_args_list:
+        assert call.args[0][:3] != ["git", "remote", "set-url"]
 
-    branch = 'main'
-    git_push(branch)
-
-    fake_run.assert_called_with(
-        ["git", "push", "-u", "origin", branch], 
-        loading_msg=f"Pushing to remote branch '{branch}'...",
-        ok_text=f"Pushed to remote branch '{branch}'.",
-        err_text="Push failed: verify your remote URL and SSH key, then try again."
-    )
-
-def test_git_push_https_no_connection(mocker):
-    fake_run = mocker.patch(
+def test_git_push_https_auth_failure_hints_user_login(mocker):
+    mocker.patch(
         'pygitgo.commands.git_core.run_command',
-        side_effect=[
-            'https://github.com/user/repo.git\n',
-            None
-        ]
+        side_effect=GitCommandError(["git", "push"], stderr="fatal: Authentication failed for 'https://github.com/u/r.git/'")
     )
-
-    mocker.patch('pygitgo.commands.git_core.is_ssh_url', return_value=False)
-    mocker.patch('pygitgo.commands.git_core.check_connection', return_value=False)
-    
-    branch = 'main'
-    git_push(branch)
-
-    fake_run.assert_called_with(
-        ["git", "push", "-u", "origin", branch], 
-        loading_msg=f"Pushing to remote branch '{branch}'...",
-        ok_text=f"Pushed to remote branch '{branch}'.",
-        err_text="Push failed: verify your remote URL and SSH key, then try again."
-    )
-
-def test_git_push_convert_https_to_ssh(mocker):
-    url = 'https://github.com/user/repo.git\n'
-    fake_run = mocker.patch(
-        'pygitgo.commands.git_core.run_command',
-        side_effect=[
-            url,
-            None, None
-        ]
-    )
-
-    mocker.patch('pygitgo.commands.git_core.is_ssh_url', return_value=False)
-    mocker.patch('pygitgo.commands.git_core.get_remote_host', return_value='github.com')
-    mocker.patch('pygitgo.commands.git_core.check_connection', return_value=True)
-    mocker.patch('pygitgo.commands.git_core.convert_https_to_ssh', return_value=url)
-
-    branch = 'main'
-    git_push(branch)
-
-    fake_run.assert_any_call(
-        ["git", "remote", "set-url", "origin", url],
-        loading_msg="Converting remote from HTTPS to SSH...",
-        ok_text=f"Remote updated to: {url}"
-    )
-
-    fake_run.assert_called_with(
-        ["git", "push", "-u", "origin", branch],
-        loading_msg=f"Pushing to remote branch '{branch}'...",
-        ok_text=f"Pushed to remote branch '{branch}'.",
-        err_text="Push failed: verify your remote URL and SSH key, then try again."
-    )
-
-
-def test_git_push_non_github_host_skips_conversion(mocker):
-    """For non-GitHub hosts (e.g. Gitea), HTTPS URL is kept as-is."""
-    url = 'https://git.mycompany.com/user/repo.git'
-    fake_run = mocker.patch(
-        'pygitgo.commands.git_core.run_command',
-        side_effect=[url, None]
-    )
-
-    mocker.patch('pygitgo.commands.git_core.is_ssh_url', return_value=False)
-    mocker.patch('pygitgo.commands.git_core.get_remote_host', return_value='git.mycompany.com')
-    mocker.patch('pygitgo.commands.git_core.check_connection', return_value=True)
-    mock_convert = mocker.patch('pygitgo.commands.git_core.convert_https_to_ssh')
-
-    branch = 'main'
-    git_push(branch)
-
-    # convert_https_to_ssh must NOT be called for non-GitHub hosts
-    mock_convert.assert_not_called()
+    mock_info = mocker.patch('pygitgo.commands.git_core.info')
+    with pytest.raises(GitGoError, match="HTTPS authentication failed"):
+        git_push('main')
+    assert any("gitgo user login" in str(c) for c in mock_info.call_args_list)
 
 def test_git_commit_skip_staging_does_not_run_git_add(mocker):
     mocker.patch("pygitgo.commands.git_core._get_signing_flags", return_value=[])
@@ -204,7 +125,7 @@ def test_git_commit_default_runs_git_add(mocker):
     fake_run.side_effect = ["M file.py", None, None]
     git_commit("my message")
     add_call = fake_run.call_args_list[1][0][0]
-    assert add_call == ["git", "add", "."]
+    assert add_call == ["git", "add", "-A"]
 
 def test_abort_pull_conflict_active_rebase(mocker):
     mocker.patch("pathlib.Path.exists", return_value=True)
@@ -311,41 +232,25 @@ def test_git_commit_status_error(mocker):
     assert "Could not check repository status" in str(ex.value)
 
 def test_git_push_non_fast_forward(mocker):
-    mocker.patch("pygitgo.commands.git_core.run_command", side_effect=[
-        "git@github.com:user/repo.git",
-        GitCommandError(["push"], stderr="rejected (non-fast-forward)")
-    ])
-    mocker.patch("pygitgo.commands.git_core.is_ssh_url", return_value=True)
+    mocker.patch("pygitgo.commands.git_core.run_command", side_effect=GitCommandError(["push"], stderr="rejected (non-fast-forward)"))
     with pytest.raises(GitGoError) as ex:
         git_push("main")
     assert "Push rejected" in str(ex.value)
 
 def test_git_push_repository_not_found(mocker):
-    mocker.patch("pygitgo.commands.git_core.run_command", side_effect=[
-        "git@github.com:user/repo.git",
-        GitCommandError(["push"], stderr="repository not found")
-    ])
-    mocker.patch("pygitgo.commands.git_core.is_ssh_url", return_value=True)
+    mocker.patch("pygitgo.commands.git_core.run_command", side_effect=GitCommandError(["push"], stderr="repository not found"))
     with pytest.raises(GitGoError) as ex:
         git_push("main")
     assert "remote repository not found" in str(ex.value)
 
 def test_git_push_permission_denied(mocker):
-    mocker.patch("pygitgo.commands.git_core.run_command", side_effect=[
-        "git@github.com:user/repo.git",
-        GitCommandError(["push"], stderr="permission denied")
-    ])
-    mocker.patch("pygitgo.commands.git_core.is_ssh_url", return_value=True)
+    mocker.patch("pygitgo.commands.git_core.run_command", side_effect=GitCommandError(["push"], stderr="permission denied"))
     with pytest.raises(GitGoError) as ex:
         git_push("main")
     assert "permission denied" in str(ex.value)
 
 def test_git_push_other_error(mocker):
-    mocker.patch("pygitgo.commands.git_core.run_command", side_effect=[
-        "git@github.com:user/repo.git",
-        GitCommandError(["push"], stderr="unknown failure")
-    ])
-    mocker.patch("pygitgo.commands.git_core.is_ssh_url", return_value=True)
+    mocker.patch("pygitgo.commands.git_core.run_command", side_effect=GitCommandError(["push"], stderr="unknown failure"))
     with pytest.raises(GitGoError) as ex:
         git_push("main")
     assert "Push failed: unknown failure" in str(ex.value)

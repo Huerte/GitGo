@@ -1,8 +1,6 @@
 from pygitgo.utils.cli_io import info, warning, write
 from datetime import datetime, timedelta
 from pathlib import Path
-import urllib.request
-import urllib.error
 import threading
 import sys
 import json
@@ -81,6 +79,7 @@ def should_check():
 
 
 def get_latest_version():
+    import urllib.request
     try:
         with urllib.request.urlopen(PYPI_URL, timeout=REQUEST_TIMEOUT) as response:
             data = json.loads(response.read().decode("utf-8"))

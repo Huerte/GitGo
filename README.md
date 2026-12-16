@@ -16,27 +16,17 @@
   [![GitHub Sponsors](https://img.shields.io/github/sponsors/Huerte?label=Sponsor&logo=github&color=EA4AAA)](https://github.com/sponsors/Huerte)
   [![Ko-fi](https://img.shields.io/badge/Ko--fi-F16061?logo=ko-fi&logoColor=white)](https://ko-fi.com/huerte)
   
-  **We won't let you nuke your work by accident.** GitGo features DANGER-red prompts before destructive operations, a Try-and-Revert engine that cleanly rolls back merge conflicts, and safe `Ctrl+C` aborts to keep your code safe.
+  **DANGER-red prompts before destructive operations, safe `Ctrl+C` cleanup, and `undo pull` / `resolve --abort` to put your branch back where it was.**
   
   [Report Bug](https://github.com/Huerte/GitGo/issues) · [Request Feature](https://github.com/Huerte/GitGo/issues)
   
-  If GitGo saves you time, give it a star. If it saves you from a massive merge headache, consider buying me a coffee! ☕ Your support fuels late-night coding sessions and helps keep the tool actively maintained.
-  
-  <a href="https://github.com/Huerte/GitGo/stargazers">
-    <img src="https://img.shields.io/github/stars/Huerte/GitGo?style=for-the-badge&logo=github&color=E3B341&label=Star%20GitGo" alt="Star on GitHub" />
-  </a>
-  <a href="https://ko-fi.com/huerte">
-    <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-F16061?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Buy me a coffee" />
-  </a>
-  <a href="https://github.com/sponsors/Huerte">
-    <img src="https://img.shields.io/badge/Sponsor%20on%20GitHub-%E2%9D%A4-EA4AAA?style=for-the-badge&logo=github" alt="Sponsor on GitHub" />
-  </a>
+  [Star on GitHub](https://github.com/Huerte/GitGo/stargazers) · [Support on Ko-fi](https://ko-fi.com/huerte)
 
 </div>
 
 ---
 
-GitGo wraps your most-typed git commands into shorter ones. It covers init, scaffold, add, commit, push, branch, and stash. It also includes features most wrappers leave out: SSH key setup, HTTPS-to-SSH conversion, a named stash interface called state management, and a one-shot quickstart command that takes you from nothing to a live GitHub repo in seconds.
+GitGo wraps common multi-step Git workflows into single commands: `init`, `new`, `link`, `push`, `pull`, `sync`, `jump`, `resolve`, `state`, `undo`, `log`, `tag`, `config`, `repo`, and `user`. It also includes SSH key setup, a named stash interface (`state`), and a quickstart command (`new`) that scaffolds a project and pushes it to GitHub.
 
 ```bash
 # Instead of this:
@@ -75,7 +65,7 @@ gitgo new my-app python
 ## Features
 
 - **One command instead of five.** `push`, `link`, `sync`, and `jump` combine the git commands you'd normally type out by hand.
-- **Won't let you nuke your work by accident.** Destructive commands like `undo changes` and `undo push` ask for confirmation first, and hitting Ctrl+C mid-command always leaves your repo in a clean, known state.
+- **Confirmation prompts before destructive actions.** Commands like `undo changes` and `undo push` ask before discarding edits or rewriting remote history, and `Ctrl+C` cleanup tells you what state the repo is in and how to continue.
 - **Fixes merge conflicts without leaving you stuck in an editor.** `resolve` checks that the conflict markers are actually gone before finishing the pull. If you get stuck, `resolve --abort` or `undo pull` puts things back the way they were.
 - **Works with any Git host.** GitHub, GitLab, Gitea, self-hosted, all of it. A GitHub account is only needed for `repo` and `new`, since those two create the remote repo through GitHub's API.
 - **`new` takes you from nothing to a live repo in one command.** Scaffolds the project, creates the GitHub repo, and pushes it. No switching tabs.
@@ -87,7 +77,7 @@ gitgo new my-app python
 - **Set your own defaults.** Store your usual branch name and commit message once with `config`, and GitGo uses them every time after.
 - **SSH setup and commit signing, handled for you.** `user login` generates GitGo's own key (`~/.ssh/gitgo_ed25519`, your other keys are never touched), loads it into `ssh-agent`, and signs your future commits so they show up as Verified on GitHub.
 - **Works out of the box in Termux.** GitGo detects Termux, adjusts install paths, and fixes the common "dubious ownership" Git error automatically.
-- **Checks for updates in the background.** No delay on startup; results are cached for a week.
+- **Checks for updates in the background.** Cached for a week; `--version` reads the cache without blocking on the network.
 
 ---
 
@@ -400,7 +390,7 @@ gitgo link <repo_url> [commit_message]
 
 ### `gitgo jump`
 
-Switches to another branch while saving your current work automatically. Stashes your changes, moves to the target branch, then restores your work. Add `--sync` to also pull the latest main into the target branch (or run `gitgo config set jump-sync true` to always do this). If restoring causes a conflict, the Try-and-Revert engine offers to cancel the whole operation and put everything back.
+Switches to another branch while saving your current work automatically. Stashes your changes, moves to the target branch, then restores your work. Add `--sync` to also pull the latest main into the target branch (or run `gitgo config set jump-sync true` to always do this). If restoring causes a conflict, GitGo offers to cancel the switch and put everything back.
 
 ```bash
 gitgo jump <branch>
