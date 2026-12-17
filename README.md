@@ -21,12 +21,11 @@
   ---
 
 <div align="center">
-<br>
+
 <a href="https://github.com/Huerte/GitGo/issues"><img align="top" alt="Report Bug" src="https://img.shields.io/badge/Report_Bug-21262d?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRjA5QTI0IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI%2BPHJlY3QgeD0iNyIgeT0iNyIgd2lkdGg9IjEwIiBoZWlnaHQ9IjE0IiByeD0iNSIvPjxwYXRoIGQ9Ik0xMiAxMXYxME05IDcuNSA3IDNNMTUgNy41IDE3IDNNNyAxMUgyTTE3IDExaDVNNyAxNUgyTTE3IDE1aDVNOCAxOWwtNCAzTTE2IDE5bDQgMyIvPjwvc3ZnPg%3D%3D"></a>
 <a href="https://github.com/Huerte/GitGo/issues"><img align="top" alt="Request Feature" src="https://img.shields.io/badge/Request_Feature-21262d?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRjA5QTI0IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI%2BPHBhdGggZD0iTTE1IDE0Yy4yLTEgLjctMS43IDEuNS0yLjUgMS0uOSAxLjUtMi4yIDEuNS0zLjVBNiA2IDAgMCAwIDYgOGMwIDEgLjIgMi4yIDEuNSAzLjUuNy43IDEuMyAxLjUgMS41IDIuNU05IDE4aDZNMTAgMjJoNCIvPjwvc3ZnPg%3D%3D"></a>
 <a href="https://github.com/Huerte/GitGo/stargazers"><img align="top" alt="Star on GitHub" src="https://img.shields.io/badge/Star_on_GitHub-21262d?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRjA5QTI0IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI%2BPHBhdGggZmlsbD0iI0YwOUEyNCIgZD0iTTEyIDJsMy4wOSA2LjI2IDYuOTEgMS4wMS01IDQuODcgMS4xOCA2Ljg4TDEyIDE3Ljc3bC02LjE4IDMuMjVMNyAxNC4xNCAyIDkuMjdsNi45MS0xLjAxeiIvPjwvc3ZnPg%3D%3D"></a>
 <a href="https://ko-fi.com/huerte"><img align="top" alt="Support on Ko-fi" src="https://img.shields.io/badge/Support_on_Ko--fi-21262d?style=for-the-badge&amp;logoColor=F09A24&amp;logo=ko-fi"></a>
-<br>
 <br>
 </div>
 
