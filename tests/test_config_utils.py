@@ -57,23 +57,36 @@ def test_get_config_error_handling(mocker):
 
 
 
-def test_get_default_branch_uses_git_init_default_branch(mocker):
-    mocker.patch(
-        "pygitgo.utils.config.run_command",
-        return_value="develop",
-    )
-    result = get_default_branch()
-    assert result == "develop"
-
-
-def test_get_default_branch_falls_back_to_gitgo_config(mocker):
+def _fake_git_config(mocker, values):
     from pygitgo.exceptions import GitCommandError
-    mocker.patch(
-        "pygitgo.utils.config.run_command",
-        side_effect=[GitCommandError(["git"]), "trunk"],
-    )
-    result = get_default_branch()
-    assert result == "trunk"
+
+    def run(command, *args, **kwargs):
+        key = command[-1]
+        if key in values:
+            return values[key]
+        raise GitCommandError(command)
+
+    mocker.patch("pygitgo.utils.config.run_command", side_effect=run)
+
+
+def test_get_default_branch_prefers_gitgo_config_over_git(mocker):
+    _fake_git_config(mocker, {"gitgo.default-branch": "master", "init.defaultBranch": "main"})
+    assert get_default_branch() == "master"
+
+
+def test_get_default_branch_falls_back_to_git_init_default_branch(mocker):
+    _fake_git_config(mocker, {"init.defaultBranch": "develop"})
+    assert get_default_branch() == "develop"
+
+
+def test_get_default_branch_uses_gitgo_config_when_git_has_none(mocker):
+    _fake_git_config(mocker, {"gitgo.default-branch": "trunk"})
+    assert get_default_branch() == "trunk"
+
+
+def test_get_default_branch_ignores_empty_gitgo_config(mocker):
+    _fake_git_config(mocker, {"gitgo.default-branch": "", "init.defaultBranch": "develop"})
+    assert get_default_branch() == "develop"
 
 
 def test_get_default_branch_hard_fallback_to_main(mocker):

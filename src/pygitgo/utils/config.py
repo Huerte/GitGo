@@ -30,6 +30,11 @@ def set_config(key, value, silent=False):
 
 
 def get_default_branch() -> str:
+    """GitGo's own setting wins, then Git's init.defaultBranch, then 'main'."""
+    branch = get_config("default-branch", None)
+    if branch:
+        return branch
+
     try:
         branch = run_command(["git", "config", "--get", "init.defaultBranch"])
         if branch:
@@ -37,5 +42,5 @@ def get_default_branch() -> str:
     except GitCommandError:
         pass
 
-    return get_config("default-branch", "main")
+    return "main"
 
