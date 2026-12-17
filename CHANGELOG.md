@@ -6,6 +6,13 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- The background update check no longer runs without a terminal, and GitGo waits briefly for it to finish on exit, fixing an intermittent segfault on macOS.
+
+---
+
 ## [1.12.0] - 2026-12-16
 
 ### Added
