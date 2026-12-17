@@ -18,9 +18,17 @@
   
   **DANGER-red prompts before destructive operations, safe `Ctrl+C` cleanup, and `undo pull` / `resolve --abort` to put your branch back where it was.**
   
-  [Report Bug](https://github.com/Huerte/GitGo/issues) · [Request Feature](https://github.com/Huerte/GitGo/issues)
-  
-  [Star on GitHub](https://github.com/Huerte/GitGo/stargazers) · [Support on Ko-fi](https://ko-fi.com/huerte)
+  ---
+
+<div align="center">
+<br>
+<a href="https://github.com/Huerte/GitGo/issues"><img align="top" alt="Report Bug" src="https://img.shields.io/badge/Report_Bug-21262d?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRjA5QTI0IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI%2BPHJlY3QgeD0iNyIgeT0iNyIgd2lkdGg9IjEwIiBoZWlnaHQ9IjE0IiByeD0iNSIvPjxwYXRoIGQ9Ik0xMiAxMXYxME05IDcuNSA3IDNNMTUgNy41IDE3IDNNNyAxMUgyTTE3IDExaDVNNyAxNUgyTTE3IDE1aDVNOCAxOWwtNCAzTTE2IDE5bDQgMyIvPjwvc3ZnPg%3D%3D"></a>
+<a href="https://github.com/Huerte/GitGo/issues"><img align="top" alt="Request Feature" src="https://img.shields.io/badge/Request_Feature-21262d?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRjA5QTI0IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI%2BPHBhdGggZD0iTTE1IDE0Yy4yLTEgLjctMS43IDEuNS0yLjUgMS0uOSAxLjUtMi4yIDEuNS0zLjVBNiA2IDAgMCAwIDYgOGMwIDEgLjIgMi4yIDEuNSAzLjUuNy43IDEuMyAxLjUgMS41IDIuNU05IDE4aDZNMTAgMjJoNCIvPjwvc3ZnPg%3D%3D"></a>
+<a href="https://github.com/Huerte/GitGo/stargazers"><img align="top" alt="Star on GitHub" src="https://img.shields.io/badge/Star_on_GitHub-21262d?style=for-the-badge&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRjA5QTI0IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI%2BPHBhdGggZmlsbD0iI0YwOUEyNCIgZD0iTTEyIDJsMy4wOSA2LjI2IDYuOTEgMS4wMS01IDQuODcgMS4xOCA2Ljg4TDEyIDE3Ljc3bC02LjE4IDMuMjVMNyAxNC4xNCAyIDkuMjdsNi45MS0xLjAxeiIvPjwvc3ZnPg%3D%3D"></a>
+<a href="https://ko-fi.com/huerte"><img align="top" alt="Support on Ko-fi" src="https://img.shields.io/badge/Support_on_Ko--fi-21262d?style=for-the-badge&amp;logoColor=F09A24&amp;logo=ko-fi"></a>
+<br>
+<br>
+</div>
 
 </div>
 
@@ -30,13 +38,25 @@ GitGo turns the Git routines you repeat every day into one command each. It work
 
 ```bash
 # Instead of this:
-git add -A && git commit -m "fix login" && git push -u origin main
+mkdir my-app && cd my-app
+git init -b main
+echo "# my-app" > README.md
+curl -o .gitignore https://raw.githubusercontent.com/github/gitignore/main/Python.gitignore
+git add -A
+git commit -m "Initial commit"
+gh repo create my-app --public --source=. --remote=origin --push
 
 # Run this:
-gitgo push "fix login"
+gitgo new my-app python
 ```
 
+---
+
+## Demo
+
 ![GitGo demo](assets/demo.gif)
+
+---
 
 ## Install
 
@@ -75,6 +95,8 @@ The install scripts use an isolated virtual environment in `~/.gitgo/venv`, so t
 
 </details>
 
+---
+
 ## Quick start
 
 ```bash
@@ -86,6 +108,8 @@ gitgo undo                      # changed your mind
 ```
 
 First time? The [Login Guide](docs/login-guide.md) walks through `user login` with screenshots.
+
+---
 
 ## Features
 
@@ -126,6 +150,8 @@ First time? The [Login Guide](docs/login-guide.md) walks through `user login` wi
 | [Preview before running](docs/features.md#preview-first) | `gitgo push --dry-run` |
 | [Start a project and put it on GitHub](docs/commands.md#gitgo-new) | `gitgo new my-app python` |
 
+---
+
 ## Docs
 
 - **[Feature tour](docs/features.md)**: each feature in a few lines, with a screenshot
@@ -134,6 +160,8 @@ First time? The [Login Guide](docs/login-guide.md) walks through `user login` wi
 - **[Troubleshooting](docs/troubleshooting.md)**: errors and how to fix them
 - **[Changelog](CHANGELOG.md)**: what's new
 
+---
+
 ## Contributing
 
 Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), or the [First Contribution Walkthrough](docs/first-contribution.md) if you have never opened a pull request.
@@ -141,6 +169,8 @@ Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), or the
 <a href="../../graphs/contributors">
   <img src="https://contrib.rocks/image?repo=Huerte/GitGo" alt="Contributors">
 </a>
+
+---
 
 ## License
 
