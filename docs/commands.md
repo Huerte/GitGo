@@ -1,362 +1,696 @@
-# GitGo command reference
+# GitGo commands
 
-Every command, flag, and setting. New to GitGo? The [feature tour](features.md) is shorter and has screenshots.
+Everything GitGo can do, explained one command at a time, with pictures.
+
+**You don't need to read this whole page.** Find what you want to do in the table, click it, and read only that part.
 
 [Back to the README](../README.md)
 
-**Commands:** [new](#gitgo-new) · [init](#gitgo-init) · [repo](#gitgo-repo) · [clone](#gitgo-clone) · [link](#gitgo-link) · [status](#gitgo-status) · [push](#gitgo-push) · [pull](#gitgo-pull) · [sync](#gitgo-sync) · [jump](#gitgo-jump) · [state](#gitgo-state) · [resolve](#gitgo-resolve) · [undo](#gitgo-undo) · [history](#gitgo-history) · [log](#gitgo-log) · [tag](#gitgo-tag) · [ignore](#gitgo-ignore) · [doctor](#gitgo-doctor) · [completion](#gitgo-completion) · [user](#gitgo-user) · [config](#gitgo-config)
+## What do you want to do?
 
-**More:** [Previewing and learning](#previewing-and-learning) · [Global flags](#global-flags) · [How it works](#how-it-works)
+| I want to... | Command |
+|---|---|
+| **Start** | |
+| Log in to GitHub | [`gitgo user login`](#gitgo-user) |
+| Download a project from GitHub | [`gitgo clone`](#gitgo-clone) |
+| Start a new project and put it on GitHub | [`gitgo new`](#gitgo-new) |
+| Start a new project, only on my computer | [`gitgo init`](#gitgo-init) |
+| Make an empty project on GitHub | [`gitgo repo`](#gitgo-repo) |
+| Connect a folder I already have to GitHub | [`gitgo link`](#gitgo-link) |
+| **Every day** | |
+| See what I changed | [`gitgo status`](#gitgo-status) |
+| Send my work to GitHub | [`gitgo push`](#gitgo-push) |
+| Get the newest work from GitHub | [`gitgo pull`](#gitgo-pull) |
+| Get the newest work *and* send mine | [`gitgo sync`](#gitgo-sync) |
+| Work on something else for a bit | [`gitgo jump`](#gitgo-jump) |
+| Put unfinished work aside | [`gitgo state`](#gitgo-state) |
+| **When something goes wrong** | |
+| Take back what I just did | [`gitgo undo`](#gitgo-undo) |
+| See what I did recently | [`gitgo history`](#gitgo-history) |
+| Fix a conflict | [`gitgo resolve`](#gitgo-resolve) |
+| Find out what's broken | [`gitgo doctor`](#gitgo-doctor) |
+| **Extras** | |
+| See the list of saved versions | [`gitgo log`](#gitgo-log) |
+| Give a version a name, like `v1.0.0` | [`gitgo tag`](#gitgo-tag) |
+| Keep a file off GitHub | [`gitgo ignore`](#gitgo-ignore) |
+| Change GitGo's settings | [`gitgo config`](#gitgo-config) |
+| Finish commands with the Tab key | [`gitgo completion`](#gitgo-completion) |
+| See what a command will do before it does it | [`--dry-run`](#previewing-and-learning) |
+
+## Read this first (1 minute)
+
+Four words come up again and again. That's all the vocabulary you need:
+
+| Word | What it means |
+|---|---|
+| **repository** (or **repo**) | A project folder that Git is keeping track of |
+| **commit** | A save point. A snapshot of your project that you can come back to |
+| **push** / **pull** | Push = send your work to GitHub. Pull = get work from GitHub |
+| **branch** | A separate copy of your project where you can try things. The normal one is called `main` |
+
+And three rules for typing commands:
+
+1. **Open your terminal inside your project folder first.** Most commands work on the folder you're in. To go into a folder, type `cd` and the folder's name, like `cd my-app`.
+2. **Words in `<angle brackets>` are for you to replace.** If you see `gitgo jump <branch>`, you type something like `gitgo jump dark-mode`. Don't type the brackets.
+3. **Put quotes around anything with spaces**, like `gitgo push "fixed the menu"`.
+
+Lost? Type `gitgo` by itself. It shows you where you are and whether everything is saved:
+
+<img src="../assets/screenshots/commands/welcome.png" alt="Running gitgo with no command shows your name, branch, and whether everything is saved" width="750">
+
+---
+
+# Start
+
+### `gitgo user`
+
+**Use this to** connect your computer to your GitHub account. You do it once.
+
+1. Type `gitgo user login` and press `Enter`.
+2. GitGo shows you a code. Press `Enter`, and GitHub opens in your browser.
+3. Paste the code there and click **Authorize**.
+4. Go back to the terminal. When it says **Logged in.**, you're done.
+
+<img src="../assets/guides/login/browser-2-your-code.png" alt="gitgo user login showing a one-time code to paste on GitHub" width="750">
+
+Want every click explained? Follow the [Login Guide](login-guide.md).
+
+| Type this | What it does |
+|---|---|
+| `gitgo user login` | Logs you in |
+| `gitgo user` | Shows the name and email your work is saved under |
+| `gitgo user logout` | Logs you out. It asks first, keeps a backup of GitGo's key, and asks separately about clearing your name and email |
+
+Logging out doesn't remove the key from your GitHub account. You do that at [github.com/settings/keys](https://github.com/settings/keys).
+
+---
+
+### `gitgo clone`
+
+**Use this to** download a project from GitHub onto your computer.
+
+1. Go to the folder where you keep your projects.
+2. Type `gitgo clone`, then who owns the project, a `/`, and the project's name:
+
+   ```bash
+   gitgo clone octocat/my-app
+   ```
+
+3. Wait for **Cloned into**. Then go into the new folder with `cd my-app`.
+
+<img src="../assets/screenshots/commands/clone.png" alt="gitgo clone downloading a project and saying Cloned into my-app" width="750">
+
+Other ways to type it:
+
+| Type this | What it does |
+|---|---|
+| `gitgo clone octocat/my-app my-folder` | Downloads it into a folder called `my-folder` |
+| `gitgo clone https://gitlab.com/group/project.git` | Downloads from any full link, not only GitHub |
+
+If you press `Ctrl` + `C` halfway, GitGo removes the half-downloaded folder. It never deletes a folder that was already there.
+
+---
 
 ### `gitgo new`
 
-One-shot quickstart. Scaffolds a local project, creates the GitHub remote repo, and pushes, all in one command.
+**Use this to** start a brand new project *and* put it on GitHub, in one go.
 
 ```bash
-gitgo new <name> [lang]
-gitgo new my-app python            # scaffold Python project and push
-gitgo new my-app rust --private    # private Rust project
-gitgo new my-app                   # no scaffold, just create repo and push
+gitgo new my-app python
 ```
 
-| Flag | Description |
-|------|-------------|
-| `lang` | Language to scaffold. Options: `python`, `node`, `rust`, `go`, `cs`, and more |
-| `--template OWNER/REPO` | Use a GitHub template repo instead of a language scaffold |
-| `-p`, `--private` | Create a private repository |
-| `-d`, `--description TEXT` | Short description shown on GitHub |
+That one line:
 
-If the push fails after the GitHub repo was created, GitGo offers to delete that repo. If you press Ctrl+C, it tries to delete it for you.
+1. Makes a folder called `my-app`
+2. Puts some starter files in it for Python
+3. Creates `my-app` on your GitHub account
+4. Sends the files there
+
+The first time, GitHub needs to give GitGo permission to create projects. GitGo opens the right page and asks you to paste a **token** (a long password made for apps). See [`gitgo repo`](#gitgo-repo) for how that works.
+
+| Add this | What it does |
+|---|---|
+| `python`, `node`, `rust`, `go`, `cs`... | Adds starter files for that language. Leave it out for no starter files |
+| `--private` or `-p` | Only you can see the project on GitHub |
+| `-d "My recipe app"` | Adds a short description on GitHub |
+| `--template owner/repo` | Starts from a GitHub template instead of a language |
+
+If sending the files fails after the GitHub project was made, GitGo offers to delete that empty project. If you press `Ctrl` + `C`, it tries to delete it for you.
+
+---
 
 ### `gitgo init`
 
-Scaffolds a project folder locally. Creates a README, `.gitignore` (fetched from GitHub's official templates), and language-specific starter files.
+**Use this to** start a new project on your computer only. Nothing goes to GitHub yet.
 
 ```bash
-gitgo init my-app python                                       # generates pyproject.toml and .python-version
-gitgo init my-app node                                         # generates package.json and index.js
-gitgo init my-app cs                                           # generates .csproj and Program.cs
-gitgo init my-app --template owner/repo                        # slug format
-gitgo init my-app --template https://github.com/owner/repo    # full URL accepted too
+gitgo init my-app python
 ```
 
-Languages with starter files: `python` (`py`), `node` (`js`, `ts`), `rust` (`rs`), `go` (`golang`), `csharp` (`cs`, `.net`), `dart`, and `flutter`. Any other language with a `.gitignore` template on GitHub gets a README and that `.gitignore`.
+<img src="../assets/screenshots/commands/init.png" alt="gitgo init creating a Python project folder and listing the next steps" width="750">
 
-The target folder must not exist yet, or must be empty.
+You get a folder called `my-app` with a README, a `.gitignore` (the list of files that should never be uploaded), and starter files for your language.
+
+| Language | Type |
+|---|---|
+| Python | `python` or `py` |
+| JavaScript / TypeScript | `node`, `js`, or `ts` |
+| Rust | `rust` or `rs` |
+| Go | `go` or `golang` |
+| C# | `csharp`, `cs`, or `.net` |
+| Dart / Flutter | `dart` or `flutter` |
+| Something else | Try its name. If GitHub has a `.gitignore` for it, you get a README and that file |
+
+To start from a template instead: `gitgo init my-app --template owner/repo`
+
+The folder must not exist yet, or must be empty.
+
+---
 
 ### `gitgo repo`
 
-Creates a remote GitHub repository without touching your local files.
+**Use this to** create an empty project on your GitHub account. It doesn't touch the files on your computer.
 
 ```bash
-gitgo repo [name]                  # use current directory name if no name given
-gitgo repo my-app --private
-gitgo repo my-app -d "My project description"
+gitgo repo my-app
 ```
 
-| Flag | Description |
-|------|-------------|
-| `-p`, `--private` | Create a private repository |
-| `-d`, `--description TEXT` | Short description shown on GitHub |
+**The first time, GitGo asks for a token.** A token is a long password that GitHub makes for apps. (This is separate from logging in. Logging in lets you *send* work. The token lets GitGo *create projects*.)
 
-On first run, GitGo opens GitHub's PAT page and prompts you to paste a token with `repo` scope. The token is saved in your system's credential store (via Git's credential helper) or, if none is configured, in a file only you can read. It is no longer written to `~/.gitconfig`; tokens saved there by older versions are moved automatically. If the token expires, GitGo detects the 401 and re-prompts automatically.
+1. GitGo opens the right GitHub page in your browser.
+2. Make a token there with the box named **repo** ticked.
+3. Copy the token GitHub shows you.
+4. Paste it into the terminal and press `Enter`.
 
-### `gitgo push`
+GitGo remembers it, in your computer's password storage if it has one. If the token expires later, GitGo notices and asks for a new one.
 
-Stage, commit, and push in one command.
+| Add this | What it does |
+|---|---|
+| *(no name)* | Uses the name of the folder you're in |
+| `--private` or `-p` | Only you can see it |
+| `-d "My recipe app"` | Adds a short description |
 
-```bash
-gitgo push [branch] [message]
-gitgo push -n [branch] [message]   # create new branch first
-gitgo push -s [branch] [message]   # interactively select files to stage
-```
-
-> [!TIP]
-> Use `gitgo push -h` to see all available flags and examples.
-
-| Flag | Description |
-|------|-------------|
-| `-n`, `--new` | Create a new branch before pushing |
-| `-s`, `--select` | Interactively select which files to include in the push |
-| `--allow-sensitive` | Commit files that look like secrets (`.env`, `*.pem`, private keys) without asking. Also accepted by `sync`, `link`, and `new` |
-
-**How arguments work:**
-- Two arguments: first is the branch, second is the commit message.
-- One argument: if it matches an existing branch, it is used as the branch; otherwise it is used as the commit message and the current branch is used. If it looks like a typo of an existing branch, GitGo asks "Did you mean ...?" first.
-- If you name a different branch that already exists, GitGo asks to switch to it first and brings your changes along.
-- Before committing, GitGo stops if a file looks like a secret (`.env`, `*.pem`, private keys). `.env.example` is fine.
-- No arguments: GitGo always pushes to whatever branch you're currently on, it doesn't read `default-branch` for this. Only the commit message falls back to your configured default. Both are shown before anything happens, for example:
-  ```
-  No branch given. Using current branch: 'feature/login'
-  No commit message given. Using: 'chore: new changes applied'
-  ```
-  You can change the default commit message with `gitgo config set default-message`.
-
-If there are no new changes but unpushed commits exist, GitGo detects this and pushes without creating an empty commit.
-
-Everything in the repository is staged, even if you run it from a subfolder. The push goes to the remote your branch tracks, and `branch.<name>.pushRemote` and `remote.pushDefault` are respected.
-
-### `gitgo pull`
-
-Pulls updates from the remote your branch tracks. Stashes any uncommitted work first, checks if the remote branch exists, runs a rebase pull, then pops the stash.
-
-```bash
-gitgo pull             # Pull updates for the current branch
-gitgo pull <branch>    # Pull updates from a specific branch
-```
-
-### `gitgo tag`
-
-List tags or tag the current commit locally. Existing tags are never replaced.
-
-```bash
-gitgo tag
-gitgo tag v1.2.3
-gitgo tag --from-manifest
-gitgo tag --from-manifest packages/app/package.json -m "Release the app"
-```
-
-With no path, `--from-manifest` looks in the current directory for exactly one
-of `package.json` and `pyproject.toml`. Specify a path if both exist. The version
-comes from `version` in JSON or `project.version` or `tool.poetry.version` in TOML.
-`--from-manifest` always tags as `v<version>`: a missing `v` prefix is added,
-and an existing one is kept. Supply `-m` or `--message` for an annotated tag.
-
-### `gitgo ignore`
-
-Adds files, folders, or patterns to the `.gitignore` at the root of the repository. If Git already tracks a matching file, GitGo offers to stop tracking it. The file stays on your disk.
-
-```sh
-gitgo ignore .env
-gitgo ignore "*.log" dist/
-gitgo ignore -- -notes.txt   # put -- before a name that starts with a dash
-```
-
-Untracking is staged, not committed. Run `gitgo push` to commit it. Quote patterns that contain `*` so your shell does not expand them.
-
-### `gitgo sync`
-
-Pulls the latest changes with `--rebase` and `--autostash`, commits your work, then pushes everything in one step.
-
-```bash
-gitgo sync [message]
-```
-
-If the pull conflicts, including with your uncommitted changes, `sync` stops before committing or pushing anything.
+---
 
 ### `gitgo link`
 
-Connects a local project to a remote repository. What it does depends on the folder:
+**Use this to** connect a folder that's already on your computer to a project on GitHub.
 
-- **Not a Git repository yet:** initializes Git on your `default-branch`, commits everything, and pushes. If the remote already has that branch, its history is merged in first.
-- **Already a Git repository:** only adds the remote. Nothing is committed or pushed; run `gitgo push` when you are ready.
+1. Make an empty project on GitHub and copy its link.
+2. In your terminal, go into your folder.
+3. Type `gitgo link` and paste the link:
 
-If you pass an HTTPS URL and your SSH key works, GitGo offers to switch it to SSH.
+   ```bash
+   gitgo link https://github.com/octocat/my-site.git
+   ```
 
-```bash
-gitgo link <repo_url> [commit_message]
-```
+4. If GitGo asks `Switch ... to SSH so pushes use your key?`, type `y` and press `Enter`.
 
-### `gitgo resolve`
+<img src="../assets/screenshots/commands/link.png" alt="gitgo link saving the files in a folder and sending them to GitHub" width="750">
 
-Finishes a paused rebase, merge, cherry-pick, or revert, and conflicts left by a stash pop. Fix the conflict markers in your editor first: GitGo checks that they are gone, stages the files that were in conflict, and continues. If nothing is in conflict, it says so and exits with code `0`.
+What happens depends on your folder:
 
-```bash
-gitgo resolve
-gitgo resolve --abort   # cancel and go back to how things were
-```
+- **Git has never been used in it:** GitGo saves everything and sends it to GitHub. If the GitHub project already has files, they are combined with yours first.
+- **Git is already used in it:** GitGo only makes the connection. Nothing is sent until you run `gitgo push`.
 
-### `gitgo jump`
+Want your own message on that first save? Add it at the end: `gitgo link <link> "my first version"`
 
-Switches to another branch while saving your current work automatically. Stashes your changes, moves to the target branch, then restores your work. Add `--sync` to also pull the latest main into the target branch (or run `gitgo config set jump-sync true` to always do this). If restoring causes a conflict, GitGo offers to cancel the switch and put everything back.
+---
 
-`--sync` rebases a branch whose commits are only on your machine, and merges main into a branch you have already pushed, so published commits are never rewritten. If the sync conflicts while you have uncommitted changes, it is undone and you land on the branch unsynced.
-
-```bash
-gitgo jump <branch>
-gitgo jump <branch> --sync   # also bring the latest main into <branch>
-```
-
-If the branch does not exist, GitGo asks whether to create it.
-
-Run `gitgo jump` with no branch name to pick from a list, most recently used first. Branches that are already open in another worktree are left out.
-
-### `gitgo undo`
-
-Undo recent actions with subcommands named for what they undo.
-
-```bash
-gitgo undo commit    # Undo the last commit without losing files
-gitgo undo commit --local-only   # ...even if it was already pushed (the remote is not touched)
-gitgo undo add       # Unstage files
-gitgo undo changes   # Discard all uncommitted edits. A backup is saved first (restore with 'gitgo state load')
-gitgo undo changes --permanent   # DANGER (destructive): discard with no backup
-gitgo undo link      # Remove the remote and undo the initial commit
-gitgo undo push      # DANGER (destructive): remove the last pushed commit with a force-push
-gitgo undo pull      # Revert the branch to its state before the last pull
-```
-
-When GitGo refuses:
-
-- `undo commit` will not undo a merge commit, or a commit that is already pushed (unless you add `--local-only`).
-- `undo push` will not run if you have commits that were never pushed, or if the remote has commits you don't have.
-- `undo link` will not run on a repository with more than one commit. If the first commit was already pushed, it removes the remote and keeps the commit.
-
-### `gitgo history`
-
-Lists what recent GitGo commands did in this repository, and what a bare `gitgo undo` would do right now.
-
-```bash
-gitgo history
-gitgo history -n 30
-gitgo undo          # undo the last GitGo action
-```
-
-`gitgo undo` with no action can reverse a push of one commit, a commit whose push failed, a pull, a jump, and a link. It asks first, and it refuses if the repository has changed since the action or if the last action is something else, such as a sync. The history is stored inside `.git` and is never pushed.
-
-### `gitgo state`
-
-Save and restore snapshots of your work-in-progress. Built on top of `git stash` with named saves and numbered access.
-
-```bash
-gitgo state list              # show all saved snapshots
-gitgo state save [name]       # save current work (default name: Auto-Save)
-gitgo state load [id]         # restore a snapshot by its number
-gitgo state delete [id]       # delete a snapshot by its number
-gitgo state delete -a         # delete all saved snapshots
-```
-
-Leave out the number with `load` or `delete` and GitGo shows the list and asks. Loading a snapshot does not remove it, so you can load it again.
+# Every day
 
 ### `gitgo status`
 
-Shows the current branch, how far it is ahead of or behind its upstream, changed files, and the GitGo command to run next. It reads local state only and does not fetch, so ahead and behind counts are as of the last fetch.
+**Use this to** see what you changed. It's always safe to run. It changes nothing.
 
 ```bash
 gitgo status
 ```
 
+<img src="../assets/screenshots/status.png" alt="gitgo status showing one modified file, one new file, and a suggestion to run gitgo push" width="750">
+
+It tells you which branch you're on, which files changed, and **what to type next**.
+
+It doesn't ask GitHub anything, so "ahead" and "behind" are as of the last time you pulled or pushed.
+
+---
+
+### `gitgo push`
+
+**Use this to** send your work to GitHub.
+
+1. Save your files in your editor.
+2. Type `gitgo push`, then a short note about what you did, in quotes:
+
+   ```bash
+   gitgo push "fixed the login page"
+   ```
+
+3. Wait for the green box. Your work is on GitHub.
+
+<img src="../assets/screenshots/push.png" alt="gitgo push saving two files and sending them to GitHub" width="750">
+
+GitGo sends **everything you changed in the project**, even if you're in a subfolder. If a file looks like it has passwords in it (like `.env`), GitGo stops and asks you first.
+
+Other ways to type it:
+
+| Type this | What it does |
+|---|---|
+| `gitgo push` | Sends to the branch you're on, with the default note `chore: new changes applied` |
+| `gitgo push "fixed the menu"` | Sends to the branch you're on, with your note |
+| `gitgo push dark-mode "new colors"` | Sends to the branch `dark-mode`, with your note. If you're not on it, GitGo asks to switch first and brings your changes along |
+| `gitgo push -n dark-mode "new colors"` | Makes a new branch called `dark-mode`, then sends to it |
+| `gitgo push -s "fixed the menu"` | Lets you pick which files to send |
+| `gitgo push "fixed the menu" --allow-sensitive` | Sends files that look like secrets without asking. **Only if you're sure** |
+
+Good to know:
+
+- If you type one word and it's the name of a branch, GitGo treats it as the branch. Otherwise it's your note. If it looks like a misspelled branch, GitGo asks `Did you mean ...?`
+- If you changed nothing but have commits that were never sent, GitGo just sends those.
+- You can change the default note with [`gitgo config`](#gitgo-config).
+
+---
+
+### `gitgo pull`
+
+**Use this to** get the newest work from GitHub, like when a teammate added something.
+
+```bash
+gitgo pull
+```
+
+<img src="../assets/screenshots/commands/pull.png" alt="gitgo pull downloading the latest updates into main" width="750">
+
+You don't have to save your work first. GitGo puts your unfinished changes aside, downloads the new work, then puts your changes back.
+
+To pull from another branch, name it: `gitgo pull main`
+
+If it says there's a **conflict**, don't panic. Go to [`gitgo resolve`](#gitgo-resolve).
+
+---
+
+### `gitgo sync`
+
+**Use this to** do both at once: get the newest work from GitHub, then send yours.
+
+```bash
+gitgo sync "added the contact page"
+```
+
+<img src="../assets/screenshots/commands/sync.png" alt="gitgo sync downloading new work, saving local changes, and sending them" width="750">
+
+It does three things in order: **pull**, **commit**, **push**. If the pull runs into a conflict, it stops there and doesn't save or send anything.
+
+---
+
+### `gitgo jump`
+
+**Use this to** move to another branch. Your unfinished work comes with you, so you don't lose anything.
+
+```bash
+gitgo jump dark-mode
+```
+
+If that branch doesn't exist yet, GitGo asks if you want to make it. Type `y`.
+
+<img src="../assets/screenshots/commands/jump-new.png" alt="gitgo jump asking whether to create a branch called dark-mode, then switching to it" width="750">
+
+**Don't remember the name?** Type `gitgo jump` by itself and pick from a list:
+
+<img src="../assets/screenshots/jump.png" alt="gitgo jump showing a menu of three branches to pick from" width="750">
+
+| Type this | What it does |
+|---|---|
+| `gitgo jump` | Shows your branches, most recently used first. Branches that are open in another worktree are left out |
+| `gitgo jump main` | Goes back to `main` |
+| `gitgo jump dark-mode --sync` | Goes to `dark-mode` and also brings in the newest work from `main` |
+
+If your work can't be put back cleanly on the other branch, GitGo offers to cancel and return you to where you were.
+
+<details>
+<summary>How <code>--sync</code> combines the work</summary>
+
+<br>
+
+If the branch's commits are only on your computer, it rebases the branch onto main. If you've already pushed the branch, it merges main into it, so published commits are never rewritten. If the sync conflicts while you have uncommitted changes, the sync is undone and you land on the branch unsynced.
+
+To sync on every jump, run `gitgo config set jump-sync true`.
+
+</details>
+
+---
+
+### `gitgo state`
+
+**Use this to** put unfinished work aside without sending it anywhere, and get it back later.
+
+**1. Put it aside**, with a name you'll recognize:
+
+```bash
+gitgo state save "halfway through navbar"
+```
+
+<img src="../assets/screenshots/commands/state-save.png" alt="gitgo state save putting work aside under the name halfway through navbar" width="750">
+
+Your files go back to how they were at your last commit. That's normal. Your work is safe.
+
+**2. See what you put aside.** Each one has a number:
+
+```bash
+gitgo state list
+```
+
+<img src="../assets/screenshots/state.png" alt="gitgo state list showing two saved items with numbers" width="750">
+
+**3. Get it back**, using its number:
+
+```bash
+gitgo state load 1
+```
+
+<img src="../assets/screenshots/commands/state-load.png" alt="gitgo state load 1 bringing the saved work back" width="750">
+
+Getting it back doesn't delete the save. When you don't need it anymore:
+
+| Type this | What it does |
+|---|---|
+| `gitgo state delete 1` | Deletes save number 1 |
+| `gitgo state delete -a` | Deletes **all** your saves |
+
+Forgot the number? Leave it out, and GitGo shows you the list and asks.
+
+---
+
+# When something goes wrong
+
+### `gitgo undo`
+
+**Use this to** take back a mistake.
+
+The simplest way is to type it by itself. GitGo works out what you did last, tells you what it's going to do, and asks before doing it:
+
+```bash
+gitgo undo
+```
+
+Or say exactly what you want to take back:
+
+| What happened | Type this | Are my files safe? |
+|---|---|---|
+| I made a commit too early, or with the wrong message | `gitgo undo commit` | Yes |
+| I marked files to be committed by accident | `gitgo undo add` | Yes |
+| I want to pull back out of a pull | `gitgo undo pull` | It puts your branch back to how it was before the pull |
+| I linked the wrong GitHub project | `gitgo undo link` | Yes |
+| I changed things and want them gone | `gitgo undo changes` | Your changes are removed, but **a backup is saved first**. Get it back with `gitgo state load` |
+| I changed things and want them gone **forever** | `gitgo undo changes --permanent` | **No. This can't be undone** |
+| I pushed something I shouldn't have | `gitgo undo push` | **Careful.** This removes your last commit from GitHub too |
+
+For example, taking back a commit:
+
+<img src="../assets/screenshots/commands/undo-commit.png" alt="gitgo undo commit saying the last commit was undone and the files are untouched" width="750">
+
+> [!WARNING]
+> If you pushed a **password or secret key**, undoing the push is not enough. Someone may have seen it already. Change that password first.
+
+<details>
+<summary>When GitGo says no</summary>
+
+<br>
+
+GitGo refuses when undoing could lose work:
+
+- `undo commit` won't undo a merge commit, or a commit that's already pushed. For a pushed commit, `gitgo undo commit --local-only` undoes it on your computer and leaves GitHub alone.
+- `undo push` won't run if you have commits that were never pushed, or if GitHub has commits you don't have.
+- `undo link` won't run if the project has more than one commit. If the first commit was already pushed, it removes the connection and keeps the commit.
+
+</details>
+
+---
+
+### `gitgo history`
+
+**Use this to** see what you did with GitGo recently, and what `gitgo undo` would do if you ran it now.
+
+```bash
+gitgo history
+```
+
+<img src="../assets/screenshots/history.png" alt="gitgo history listing recent actions, followed by gitgo undo asking for confirmation" width="750">
+
+To see more lines, add a number: `gitgo history -n 30`
+
+This list stays on your computer. It's never sent to GitHub.
+
+<details>
+<summary>What a plain <code>gitgo undo</code> can take back</summary>
+
+<br>
+
+A push of one commit, a commit whose push failed, a pull, a jump, and a link. It asks first, and it refuses if the project has changed since then or if the last action was something else, such as a sync.
+
+</details>
+
+---
+
+### `gitgo resolve`
+
+A **conflict** means you and someone else changed the same line, and Git doesn't know whose version to keep. You choose, then GitGo finishes the job.
+
+**1. Open the file GitGo names.** You'll see something like this:
+
+```text
+<<<<<<< HEAD
+Welcome!
+=======
+Hello there!
+>>>>>>> c83e07e (my title)
+```
+
+The top part is one version. The bottom part is the other. The `=======` line is just the divider.
+
+**2. Make the text look the way you want it.** Keep one, keep both, or write something new. **Delete the three lines with `<<<<<<<`, `=======` and `>>>>>>>`.** For example, the whole thing above could become:
+
+```text
+Hello there, welcome!
+```
+
+**3. Save the file.**
+
+**4. Tell GitGo you're done:**
+
+```bash
+gitgo resolve
+```
+
+<img src="../assets/screenshots/commands/resolve.png" alt="gitgo resolve saying the conflicts are resolved" width="750">
+
+**Changed your mind, or it's too messy?** This cancels the whole thing and puts you back where you were:
+
+```bash
+gitgo resolve --abort
+```
+
+---
+
 ### `gitgo doctor`
 
-Checks your Git version (2.22 or newer), your name and email, your commit signing key, and the current repository: paused merges, unresolved conflicts, a detached HEAD, a leftover lock file, a missing remote, committed files that look like secrets, tokens saved in a remote URL, and whether the remote is reachable. Each problem comes with the command that fixes it. It changes nothing.
+**Use this when** something isn't working and you don't know why. It checks your setup and your project, and tells you what to type to fix each problem. It changes nothing.
 
 ```bash
 gitgo doctor
-gitgo doctor --offline   # skip the connection test
 ```
 
-The exit code is 1 if it finds a problem, and 0 if there are only warnings or nothing at all.
+When everything is fine:
 
-### `gitgo clone`
+<img src="../assets/screenshots/commands/doctor-ok.png" alt="gitgo doctor with every check saying ok" width="750">
 
-Downloads a repository. For GitHub, `owner/repo` is enough: it clones over SSH if your key works and over HTTPS if not. A full URL is used as typed.
+When something is wrong, look for the lines marked `fail` or `warn`. The line under each one is the fix:
+
+<img src="../assets/screenshots/doctor.png" alt="gitgo doctor reporting a leftover lock file and a committed .env file, with the fix for each" width="750">
+
+No internet right now? `gitgo doctor --offline` skips the connection test.
+
+<details>
+<summary>Everything it checks</summary>
+
+<br>
+
+Your Git version (2.22 or newer), your name and email, your commit signing key, paused merges, unresolved conflicts, a detached HEAD, a leftover lock file, a missing remote, committed files that look like secrets, tokens saved in a remote URL, and whether the remote is reachable. The exit code is 1 if it finds a problem, and 0 if there are only warnings or nothing at all.
+
+</details>
+
+---
+
+# Extras
+
+### `gitgo log`
+
+**Use this to** see the list of save points (commits) in your project. Newest is on top.
 
 ```bash
-gitgo clone Huerte/GitGo
-gitgo clone Huerte/GitGo my-folder
-gitgo clone https://gitlab.com/group/project.git
+gitgo log
 ```
 
-If you cancel with Ctrl+C, the unfinished folder is removed. A folder that existed before the clone is never deleted.
+<img src="../assets/screenshots/commands/log.png" alt="gitgo log listing three commits, two marked as not pushed yet" width="750">
+
+`[unpushed]` means it's only on your computer so far.
+
+| Type this | What you see |
+|---|---|
+| `gitgo log -n 10` | The last 10, instead of the last 5 |
+| `gitgo log -b main` | The ones on the branch `main` |
+| `gitgo log --author alice` | Only the ones made by Alice |
+| `gitgo log --since "2 weeks ago"` | Only the recent ones |
+| `gitgo log --grep fix` | Only the ones with "fix" in the message |
+| `gitgo log --graph -n 15` | A drawing of how the branches split and joined |
+
+---
+
+### `gitgo tag`
+
+**Use this to** give the current save point a name, usually a version number.
+
+```bash
+gitgo tag v1.0.0
+```
+
+<img src="../assets/screenshots/commands/tag.png" alt="gitgo tag v1.0.0 saying the tag was created" width="750">
+
+The tag is made on your computer. A name that's already taken is never replaced.
+
+| Type this | What it does |
+|---|---|
+| `gitgo tag` | Lists your tags |
+| `gitgo tag v1.0.0 -m "First release"` | Makes the tag with a message attached |
+| `gitgo tag --from-manifest` | Reads the version number from your `package.json` or `pyproject.toml` |
+| `gitgo tag --from-manifest packages/app/package.json` | Same, from a file you point at. Needed if you have both files |
+
+<details>
+<summary>Where <code>--from-manifest</code> looks for the version</summary>
+
+<br>
+
+`version` in `package.json`, or `project.version` or `tool.poetry.version` in `pyproject.toml`. The tag is always `v<version>`: a missing `v` is added, and an existing one is kept.
+
+</details>
+
+---
+
+### `gitgo ignore`
+
+**Use this to** keep a file off GitHub. Good for passwords, notes to yourself, and junk files.
+
+```bash
+gitgo ignore passwords.txt
+```
+
+You can name several at once. `*` means "anything", so `"*.log"` is every file ending in `.log`. Put quotes around it.
+
+<img src="../assets/screenshots/commands/ignore.png" alt="gitgo ignore adding log files and passwords.txt to .gitignore" width="750">
+
+| Type this | What it ignores |
+|---|---|
+| `gitgo ignore .env` | One file |
+| `gitgo ignore dist/` | A whole folder |
+| `gitgo ignore "*.log" dist/` | Every `.log` file, and a folder |
+| `gitgo ignore -- -notes.txt` | A file whose name starts with a dash. Put `--` before it |
+
+If the file is **already** on GitHub, GitGo offers to stop tracking it. It stays on your computer. Run `gitgo push` afterwards to make that happen on GitHub too. (Older copies stay in the project's history.)
+
+---
+
+### `gitgo config`
+
+**Use this to** change what GitGo does when you don't tell it otherwise.
+
+```bash
+gitgo config set default-message "small update"
+```
+
+<img src="../assets/screenshots/commands/config.png" alt="gitgo config set saying the configuration was saved" width="750">
+
+To see what a setting is now, use `get`: `gitgo config get default-message`
+
+| Setting | What it changes | Starts as |
+|---|---|---|
+| `default-message` | The note on your commit when you run `gitgo push` without one | `chore: new changes applied` |
+| `default-branch` | What your main branch is called | Git's own `init.defaultBranch` if you've set that, otherwise `main` |
+| `jump-sync` | Set it to `true` and every `gitgo jump` also brings in the newest work from main | `false` |
+
+---
 
 ### `gitgo completion`
 
-Tab completion for commands, flags, and your branch names: `gitgo ju<Tab>` becomes `gitgo jump`, and `gitgo jump fea<Tab>` becomes `gitgo jump feature/login`. Add one line to your shell's startup file and open a new terminal.
+**Use this to** let the `Tab` key finish your typing. Type `gitgo ju`, press `Tab`, and it becomes `gitgo jump`. It works for branch names too.
 
-PowerShell (run `notepad $PROFILE` to open the file):
+Pick your terminal, add the line to the file named, then close the terminal and open a new one.
+
+**Windows (PowerShell).** Type `notepad $PROFILE` to open the file, then add:
 
 ```powershell
 gitgo completion powershell | Out-String | Invoke-Expression
 ```
 
-Bash, in `~/.bashrc`:
+If PowerShell says running scripts is disabled, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 
-```bash
-eval "$(gitgo completion bash)"
-```
-
-Zsh, in `~/.zshrc`:
+**Mac (Zsh).** Add this to the file `~/.zshrc`:
 
 ```bash
 eval "$(gitgo completion zsh)"
 ```
 
-If PowerShell says running scripts is disabled, allow your own profile to load with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
-
-### `gitgo log`
-
-Show commit history with a color-coded output.
+**Linux (Bash).** Add this to the file `~/.bashrc`:
 
 ```bash
-gitgo log                  # show last 5 commits for current branch
-gitgo log -n 10            # show last 10 commits
-gitgo log -b main          # show commits for the main branch
-gitgo log --author alice   # only commits by authors matching 'alice'
-gitgo log --since "2 weeks ago"   # only recent commits
-gitgo log --grep fix       # only commits whose message mentions 'fix'
-gitgo log --graph -n 15    # draw branches and merges; unpushed commits are marked
+eval "$(gitgo completion bash)"
 ```
 
-`-n` is short for `--number`, and `-b` for `--branch`.
-
-### `gitgo user`
-
-```bash
-gitgo user              # show current Git identity
-gitgo user login        # generate SSH key and configure Git identity
-gitgo user logout       # remove GitGo's SSH key
-```
-
-`login` does not replace keys you already have. If GitHub already accepts one of them, GitGo asks before adding its own.
-
-`logout` asks first, keeps a backup of GitGo's key, and asks separately before clearing your global Git name and email. It does not remove the key from your GitHub account; do that at [github.com/settings/keys](https://github.com/settings/keys).
-
-### `gitgo config`
-
-Manage your GitGo defaults.
-
-```bash
-gitgo config set <key> <value>
-gitgo config get <key>
-```
-
-| Key | Description | Default |
-|-----|-------------|---------|
-| `default-branch` | The branch `link` uses, and the fallback name of your main branch | `main` |
-| `default-message` | The commit message used for push | `chore: new changes applied` |
-| `jump-sync` | Set to `true` to pull the latest main into the target branch on every `jump` | `false` |
+---
 
 ### Previewing and learning
 
-`--dry-run` shows the files and Git commands that `push`, `pull`, `sync`, or `jump` would use, without changing anything or contacting the remote. Other commands reject the flag.
+**Scared to run something?** Add `--dry-run`. GitGo shows you what it *would* do, and does nothing at all. It works with `push`, `pull`, `sync`, and `jump`.
 
 ```bash
 gitgo push "fix login" --dry-run
 ```
 
-`--show-git` works with any command. It runs the command normally and prints each Git command that changes something, as it runs.
+<img src="../assets/screenshots/dry-run.png" alt="gitgo push --dry-run listing the files and the Git commands it would run, without running them" width="750">
+
+**Want to learn Git as you go?** Add `--show-git` to any command. It runs normally, and prints each Git command that changes something (the lines starting with `$`).
 
 ```bash
-gitgo push "fix login" --show-git
+gitgo push "fix typo" --show-git
 ```
+
+<img src="../assets/screenshots/commands/show-git.png" alt="gitgo push --show-git printing each Git command as it runs" width="750">
+
+---
 
 ### Global Flags
 
-```bash
-gitgo --help       # show all commands
-gitgo <cmd> -h     # help for one command
-gitgo -v           # version
-gitgo -r           # check that GitGo is installed and runs
-gitgo -y <cmd>     # --yes: answer yes to non-destructive prompts
-gitgo -q <cmd>     # --quiet: hide all non-error output
-gitgo --verbose <cmd>   # show debug output
-```
+These are small extras you can use with GitGo.
 
-`-y` never confirms destructive prompts; those need an interactive terminal.
+| Type this | What it does |
+|---|---|
+| `gitgo --help` | Lists all the commands |
+| `gitgo push -h` | Explains one command (here, `push`) |
+| `gitgo -v` | Shows which version of GitGo you have |
+| `gitgo -r` | Checks that GitGo is installed and runs |
+| `gitgo -y <command>` | Answers "yes" to the safe questions for you. Dangerous questions are still asked |
+| `gitgo -q <command>` | Quiet. Only shows errors |
+| `gitgo --verbose <command>` | Shows extra detail, useful when reporting a bug |
 
-Running `gitgo` with no command shows the welcome screen.
+---
 
-### Exit codes
+## For developers
+
+You can skip this unless you're writing scripts around GitGo or are curious how it works.
+
+<details>
+<summary>Exit codes</summary>
+
+<br>
 
 | Code | Meaning |
 |------|---------|
@@ -366,7 +700,14 @@ Running `gitgo` with no command shows the welcome screen.
 | `3` | You declined, or a confirmation was needed and could not be asked |
 | `130` | Canceled with Ctrl+C |
 
-### Environment variables
+Destructive prompts always need an interactive terminal. `--yes` does not confirm them.
+
+</details>
+
+<details>
+<summary>Environment variables</summary>
+
+<br>
 
 | Variable | Effect |
 |----------|--------|
@@ -374,12 +715,18 @@ Running `gitgo` with no command shows the welcome screen.
 | `GITGO_GITHUB_CLIENT_ID` | OAuth App client ID to use for browser login in `gitgo user login` |
 | `NO_COLOR` | Turn off colored output |
 
----
+</details>
 
-## How It Works
+<details>
+<summary>How it works</summary>
 
-- **SSH Auto-Setup & Signing:** `gitgo user login` generates a dedicated `ed25519` SSH key and gets it onto GitHub twice (for authentication and signing). With browser login you approve a short code on GitHub and GitGo registers both entries for you; otherwise it copies the key to your clipboard and walks you through adding it. GitGo only routes `github.com` to its key through a marked block in `~/.ssh/config`. GitGo then injects temporary `-c` flags into every commit to automatically sign them with this key, without touching your global git config. If your key is missing, GitGo gracefully disables signing locally so your commits still go through.
-- **HTTPS to SSH:** If SSH works and a remote uses HTTPS, `gitgo link` and `gitgo user login` offer to switch it. `gitgo push` never changes your remote URL.
-- **Auto-Update Checker:** When run in a terminal, a background thread checks PyPI for newer versions. Results are cached locally for 7 days to prevent unnecessary network requests.
-- **Termux Compatibility:** Detects Termux via environment variables, adjusts binary locations (`$PREFIX/bin`), uses `termux-open` for browser actions, and patches the `detected dubious ownership` Git error.
-- **State Management:** `gitgo state` wraps `git stash` with named saves, indexed listing, and confirmation prompts.
+<br>
+
+- **SSH and signing:** `gitgo user login` creates a dedicated `ed25519` key and registers it on GitHub twice (authentication and signing), through the OAuth device flow or by walking you through it. GitGo routes `github.com` to that key through a marked block in `~/.ssh/config`. Commits made with GitGo are signed with it using temporary `-c` flags. If the key is missing, GitGo disables signing locally so commits still go through.
+- **Tokens:** The token for `gitgo repo` and `gitgo new` is saved through Git's credential helper or, if none is configured, in a file only you can read. Tokens that older versions saved in `~/.gitconfig` are moved automatically.
+- **Remotes:** If SSH works and a remote uses HTTPS, `gitgo link` and `gitgo user login` offer to switch it. `gitgo push` never changes your remote URL. It pushes to the remote your branch tracks, and respects `branch.<name>.pushRemote` and `remote.pushDefault`.
+- **Update checker:** When run in a terminal, a background thread checks PyPI for newer versions. Results are cached for 7 days.
+- **Termux:** Detected through environment variables. GitGo adjusts binary locations (`$PREFIX/bin`), uses `termux-open` for browser actions, and patches the `detected dubious ownership` Git error.
+- **State:** `gitgo state` wraps `git stash` with named saves and numbered access.
+
+</details>

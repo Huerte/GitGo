@@ -98,15 +98,26 @@ The install scripts use an isolated virtual environment in `~/.gitgo/venv`, so t
 
 ## Quick start
 
+**1. Log in.** You only do this once per computer.
+
 ```bash
-gitgo user login                # once per machine: SSH key + your Git identity
+gitgo user login
+```
+
+GitGo shows you a code. Press Enter, paste the code on the GitHub page that opens, and click **Authorize**. That's the whole login.
+
+<img src="assets/guides/login/browser-2-your-code.png" alt="gitgo user login showing a one-time code to paste on GitHub" width="700">
+
+First time? The [Login Guide](docs/login-guide.md) walks you through it with pictures.
+
+**2. Use it.**
+
+```bash
 gitgo clone owner/repo          # get a project (or: gitgo new my-app python)
 gitgo status                    # see what changed and what to run next
 gitgo push "what I changed"     # stage, commit, and push
 gitgo undo                      # changed your mind
 ```
-
-First time? The [Login Guide](docs/login-guide.md) walks through `user login` with screenshots.
 
 ---
 
@@ -155,7 +166,7 @@ First time? The [Login Guide](docs/login-guide.md) walks through `user login` wi
 
 - **[Feature tour](docs/features.md)**: each feature in a few lines, with a screenshot
 - **[Command reference](docs/commands.md)**: every command, flag, and setting
-- **[Login guide](docs/login-guide.md)**: SSH keys and Verified commits, step by step
+- **[Login guide](docs/login-guide.md)**: connect to your GitHub account, step by step with pictures
 - **[Troubleshooting](docs/troubleshooting.md)**: errors and how to fix them
 - **[Changelog](CHANGELOG.md)**: what's new
 

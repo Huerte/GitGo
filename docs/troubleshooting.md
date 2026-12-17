@@ -1,89 +1,59 @@
 # Troubleshooting
 
-This page covers the most common problems when setting up or using GitGo and Git. Each section shows the exact error, explains what caused it, and walks through the fix step by step.
+Something not working? That's okay. Find your problem below, click it, and follow the steps.
 
-Every section covers Windows, macOS, Linux, and Termux (Android). Follow the instructions for your platform.
-
-If your issue isn't listed here, go to [Nothing worked](#nothing-worked) at the bottom of this page.
+**You only need to read the one section that matches your problem.**
 
 ---
 
-## How to find your issue
+## Try this first
 
-Find your symptom in the table below and jump straight to that section.
+GitGo can look for the problem itself. Go into your project folder and type:
 
-| What you're seeing | Go to |
+```bash
+gitgo doctor
+```
+
+It checks your setup, and under every problem it finds, it tells you what to type to fix it. It changes nothing, so it's safe.
+
+For example, here it found that Git doesn't know this person's name yet. See the line marked `fail`, and the fix right under it:
+
+<img src="../assets/guides/troubleshooting/doctor-no-name.png" alt="gitgo doctor reporting that Git does not know who you are, with the command to fix it" width="750">
+
+If that solved it, you can close this page. If not, keep going.
+
+---
+
+## Find your problem
+
+| What's happening | Click here |
 |---|---|
-| `winget install gitgo` fails with multiple matches | [winget install fails with multiple matches](#winget-install-fails-with-multiple-matches) |
-| Typed `gitgo` and got "command not found" | [`gitgo` command not found](#gitgo-command-not-found) |
-| Typed `git` and got "command not found" | [`git` command not found](#git-command-not-found) |
-| `pip install pygitgo` failed with a Python version error | [pip install fails due to Python version](#pip-install-fails-due-to-python-version) |
-| "Permission denied (publickey)" when pushing or pulling | [Permission denied (publickey)](#permission-denied-publickey) |
-| "Author identity unknown" when committing | [Author identity unknown](#author-identity-unknown) |
-| Push fails with "Invalid username or password", or Git asks for a password | [Old credentials blocking pushes](#old-credentials-blocking-pushes) |
-| "Could not open a connection to your authentication agent" | [SSH agent not running](#ssh-agent-not-running) |
-| Push or pull hangs for a long time and then times out | [Port 22 blocked by your network](#port-22-blocked-by-your-network) |
-| None of the above | [Nothing worked](#nothing-worked) |
+| I typed `gitgo` and it says "command not found" or "not recognized" | [`gitgo` command not found](#gitgo-command-not-found) |
+| I typed `git` and it says "command not found" or "not recognized" | [`git` command not found](#git-command-not-found) |
+| `winget install gitgo` says "multiple packages found" | [winget install fails with multiple matches](#winget-install-fails-with-multiple-matches) |
+| `pip install pygitgo` says something about Python | [pip install fails due to Python version](#pip-install-fails-due-to-python-version) |
+| I can't log in | [Login guide: Something went wrong](login-guide.md#something-went-wrong) |
+| It says "Permission denied (publickey)" | [Permission denied (publickey)](#permission-denied-publickey) |
+| It says "Author identity unknown" or "Please tell me who you are" | [Author identity unknown](#author-identity-unknown) |
+| It asks me for a password, or says "Invalid username or password" | [Old credentials blocking pushes](#old-credentials-blocking-pushes) |
+| It says "Could not open a connection to your authentication agent" | [SSH agent not running](#ssh-agent-not-running) |
+| It just sits there for ages, then says "timed out" | [Port 22 blocked by your network](#port-22-blocked-by-your-network) |
+| It says "conflict" | [Commands: how to fix a conflict](commands.md#gitgo-resolve) |
+| I did something by mistake and want it back | [Commands: how to undo](commands.md#gitgo-undo) |
+| None of these | [Nothing worked](#nothing-worked) |
 
 ---
 
-## Which OS are you on?
+## How to open a terminal
 
-Not sure which instructions to follow? Here's how to check.
+Most fixes on this page say "type this". You type it in a terminal:
 
-**Windows:** Press `Win + R`, type `cmd`, hit Enter. Run `ver`. If you see `Microsoft Windows [Version ...]`, you're on Windows.
-
-**macOS:** Open Terminal (press `Cmd + Space`, search "Terminal"). Run `uname`. If it says `Darwin`, you're on macOS.
-
-**Linux:** Open your terminal. Run `uname`. If it says `Linux`, you're on Linux.
-
-**Termux (Android):** If you're using the Termux app on Android, follow the Linux instructions unless a Termux-specific note is shown.
-
----
-
-## winget install fails with multiple matches
-
-> This section applies to Windows only, since winget is Windows-specific.
-
-**What you see:**
-
-```
-Multiple packages found matching input criteria. Please refine the input.
-```
-
-**What happened:**
-
-`gitgo` is a short search term, and winget matches it against names and monikers across every package in the catalog, not just GitGo. If another package happens to share that term, winget can't tell which one you mean and asks you to be more specific.
-
----
-
-### Fix: use the full package identifier
-
-```powershell
-winget install Huerte.GitGo
-```
-
-This is GitGo's exact identifier in the winget catalog. It's unique, so this always installs the right package regardless of what else matches `gitgo`.
-
----
-
-### Verify
-
-```powershell
-gitgo -r
-```
-
----
-
-### Next check
-
-Confirm the install actually went through:
-
-```powershell
-winget list Huerte.GitGo
-```
-
-If it shows up with a version number, GitGo is installed and the terminal just needs a restart to pick up the PATH change. If it shows nothing, try the install command again and check for an error above the "multiple matches" line, since something earlier in the output may point to the real cause.
+| Your computer | How to open it |
+|---|---|
+| **Windows** | Press the `Windows` key, type `terminal`, press `Enter` |
+| **Mac** | Press `Command` + `Space`, type `terminal`, press `Enter` |
+| **Linux** | Press `Ctrl` + `Alt` + `T` |
+| **Android** | Open the **Termux** app. Where this page has no Termux steps, use the Linux ones |
 
 ---
 
@@ -91,151 +61,138 @@ If it shows up with a version number, GitGo is installed and the terminal just n
 
 **What you see:**
 
-```
+```text
 gitgo: command not found
 ```
 
-On Windows:
+or, on Windows:
 
-```
+```text
 'gitgo' is not recognized as an internal or external command
 ```
 
-**What happened:**
+**Why:** Either GitGo isn't installed, or it is and your terminal doesn't know which folder to find it in.
 
-GitGo installed correctly, but the folder where Python puts command-line tools isn't in your PATH. PATH is a list of folders your terminal checks when you type a command name. If that folder isn't on the list, the terminal can't find `gitgo` even though it's installed.
+**Fix it.** Try these in order, and stop as soon as one works.
 
----
+### 1. Open a new terminal
 
-### Windows
-
-**Step 1.** Find where pip installed GitGo:
-
-```bash
-pip show pygitgo
-```
-
-Look for the line starting with `Location:`. It will look like:
-
-```
-Location: C:\Users\YourName\AppData\Local\Programs\Python\Python311\Lib\site-packages
-```
-
-**Step 2.** The `gitgo` command lives in a `Scripts` folder one level above `Lib`. Take the path from Step 1 and replace `Lib\site-packages` with `Scripts`. Using the example above, the result is:
-
-```
-C:\Users\YourName\AppData\Local\Programs\Python\Python311\Scripts
-```
-
-**Step 3.** Open Environment Variables:
-
-1. Press `Win + S`
-2. Type **Environment Variables**
-3. Click **Edit the system environment variables**
-4. Click **Environment Variables** at the bottom of the window
-
-**Step 4.** In the top section (User variables), find **Path** and click **Edit**.
-
-**Step 5.** Click **New** and paste the Scripts path from Step 2.
-
-**Step 6.** Click **OK** on all open windows.
-
-**Step 7.** Close your terminal completely and open a new one.
-
-**Step 8.** Verify it works:
+Close the terminal completely, open it again, and type:
 
 ```bash
 gitgo -r
 ```
 
----
+A terminal that was already open when you installed GitGo won't know about it. This fixes it surprisingly often. If you see a version number, you're done:
 
-### macOS
+<img src="../assets/guides/first-contribution/step-3-1.png" alt="gitgo -r printing GitGo and a version number" width="700">
 
-**Step 1.** Find where pip installed it:
+### 2. Install it again, the easy way
 
-```bash
-pip show pygitgo
-```
+| Your computer | Type this |
+|---|---|
+| **Windows** | `winget install Huerte.GitGo` |
+| **Mac, Linux, Termux** | `curl -sSL https://raw.githubusercontent.com/Huerte/GitGo/main/install.sh \| bash` |
 
-The `gitgo` binary is usually placed in `~/.local/bin` or `/usr/local/bin`.
+**Read what the installer says at the end.** If it gives you a line to copy because a folder "is not in your PATH", copy that line and run it. Then open a new terminal and try `gitgo -r` again.
 
-**Step 2.** Check which shell you're using:
+### 3. If you installed it with `pipx`
 
-```bash
-echo $SHELL
-```
-
-If it ends in `zsh` (default on macOS Catalina and newer), use `.zshrc`. If it ends in `bash`, use `.bashrc`.
-
-**Step 3.** Add the bin folder to your PATH. Replace `.zshrc` with `.bashrc` if needed:
+Type this, then open a new terminal:
 
 ```bash
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
-source ~/.zshrc
+pipx ensurepath
 ```
 
-**Step 4.** Verify it works:
+### 4. If you installed it with `pip`
 
-```bash
-gitgo -r
-```
+You need to add the folder by hand. (PATH is the list of folders your terminal looks in when you type a command.)
 
----
+<details>
+<summary><b>Windows</b></summary>
 
-### Linux
+<br>
 
-**Step 1.** Find where pip installed it:
+1. Type `pip show pygitgo` and find the line that starts with `Location:`. It looks like this:
 
-```bash
-pip show pygitgo
-```
+   ```text
+   Location: C:\Users\YourName\AppData\Local\Programs\Python\Python312\Lib\site-packages
+   ```
 
-The `gitgo` binary is usually placed in `~/.local/bin`.
+2. Copy that path, and change the end from `Lib\site-packages` to `Scripts`:
 
-**Step 2.** Add it to your PATH:
+   ```text
+   C:\Users\YourName\AppData\Local\Programs\Python\Python312\Scripts
+   ```
 
-```bash
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
-source ~/.bashrc
-```
+3. Press the `Windows` key, type **environment variables**, and click **Edit the system environment variables**.
+4. Click the **Environment Variables** button.
+5. In the top box, click **Path**, then click **Edit**.
+6. Click **New**, paste your `Scripts` path, and click **OK** on every window.
+7. Open a new terminal and type `gitgo -r`.
 
-**Step 3.** Verify it works:
+</details>
 
-```bash
-gitgo -r
-```
+<details>
+<summary><b>Mac</b></summary>
 
----
+<br>
 
-### Termux (Android)
+1. Copy and run these two lines, one at a time:
 
-**Step 1.** Find where pip installed it:
+   ```bash
+   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+   ```
 
-```bash
-pip show pygitgo
-```
+   ```bash
+   source ~/.zshrc
+   ```
 
-In Termux, installed binaries usually land in `$PREFIX/bin`, which is already in PATH. If `gitgo` still isn't found:
+   (Very old Macs use `.bashrc` instead of `.zshrc`. Type `echo $SHELL` to check: if it ends in `bash`, change both lines.)
 
-**Step 2.** Add the bin path explicitly:
+2. Type `gitgo -r`.
 
-```bash
-echo 'export PATH="$PREFIX/bin:$PATH"' >> ~/.bashrc
-source ~/.bashrc
-```
+</details>
 
-**Step 3.** Verify it works:
+<details>
+<summary><b>Linux</b></summary>
 
-```bash
-gitgo -r
-```
+<br>
 
----
+1. Copy and run these two lines, one at a time:
 
-### Next check
+   ```bash
+   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+   ```
 
-Try running `gitgo` using the full path that `pip show pygitgo` gave you. If that works, the issue is definitely PATH. Make sure you opened a new terminal window after making the change. If `pip show pygitgo` returns nothing, GitGo didn't install at all. Run `pip install pygitgo` again.
+   ```bash
+   source ~/.bashrc
+   ```
+
+2. Type `gitgo -r`.
+
+</details>
+
+<details>
+<summary><b>Termux (Android)</b></summary>
+
+<br>
+
+1. Copy and run these two lines, one at a time:
+
+   ```bash
+   echo 'export PATH="$PREFIX/bin:$PATH"' >> ~/.bashrc
+   ```
+
+   ```bash
+   source ~/.bashrc
+   ```
+
+2. Type `gitgo -r`.
+
+</details>
+
+**Still nothing?** Type `pip show pygitgo`. If it prints nothing at all, GitGo was never installed. Go back to number 2.
 
 ---
 
@@ -243,113 +200,66 @@ Try running `gitgo` using the full path that `pip show pygitgo` gave you. If tha
 
 **What you see:**
 
-```
+```text
 git: command not found
 ```
 
-On Windows:
+or, on Windows:
 
-```
+```text
 'git' is not recognized as an internal or external command
 ```
 
-**What happened:**
+**Why:** GitGo uses a program called Git to do its work, and Git isn't on your computer yet.
 
-Git isn't installed on your computer, or the installer didn't add it to PATH.
+**Fix it.** Find your computer:
 
----
+| Your computer | Do this |
+|---|---|
+| **Windows** | Download the installer from [git-scm.com](https://git-scm.com/downloads) and run it. Keep clicking **Next**. If it asks about PATH, pick **Git from the command line and also from 3rd-party software** |
+| **Mac** | Type `xcode-select --install`, then click **Install** in the window that pops up. (If you use Homebrew: `brew install git`) |
+| **Ubuntu or Debian** | `sudo apt-get update && sudo apt-get install git -y` |
+| **Fedora** | `sudo dnf install git -y` |
+| **Arch** | `sudo pacman -S git` |
+| **Termux** | `pkg update && pkg install git` |
 
-### Windows
+> When a Linux command starts with `sudo`, it asks for your computer's password. **Nothing appears while you type it.** That's normal. Type it and press `Enter`.
 
-**Step 1.** Go to [git-scm.com](https://git-scm.com) and download the Windows installer.
-
-**Step 2.** Run the installer. When it asks about PATH, select **Git from the command line and also from 3rd-party software**. Keep all other defaults.
-
-**Step 3.** Close your terminal completely and open a new one.
-
-**Step 4.** Verify:
-
-```bash
-git --version
-```
-
-You should see something like `git version 2.44.0`.
-
----
-
-### macOS
-
-**Option A: Install via Xcode Command Line Tools (no extra tools needed)**
-
-```bash
-xcode-select --install
-```
-
-A popup will appear. Click **Install** and wait. Git is included in the package.
-
-**Option B: Install via Homebrew (if you have it)**
-
-```bash
-brew install git
-```
-
-**Verify:**
+**How do I know it worked?** Open a new terminal and type:
 
 ```bash
 git --version
 ```
 
----
-
-### Linux
-
-**Debian/Ubuntu:**
-
-```bash
-sudo apt-get update && sudo apt-get install git -y
-```
-
-**Fedora/RHEL/CentOS:**
-
-```bash
-sudo dnf install git -y
-```
-
-**Arch:**
-
-```bash
-sudo pacman -S git
-```
-
-**Verify:**
-
-```bash
-git --version
-```
+You should see something like `git version 2.53.0`. GitGo needs **2.22 or higher**.
 
 ---
 
-### Termux (Android)
+## winget install fails with multiple matches
 
-```bash
-pkg update && pkg install git
+*Windows only.*
+
+**What you see:**
+
+```text
+Multiple packages found matching input criteria. Please refine the input.
 ```
 
-**Verify:**
+**Why:** More than one app matches the word `gitgo`, and winget doesn't want to guess.
 
-```bash
-git --version
+**Fix it.** Use GitGo's full name:
+
+```powershell
+winget install Huerte.GitGo
 ```
 
----
+**How do I know it worked?** Open a new terminal and type:
 
-### Next check
+```powershell
+gitgo -r
+```
 
-If you just installed Git and still get "command not found," close your terminal and open a fresh one. The terminal needs to restart to pick up the PATH change. On Windows, if the problem continues, re-run the Git installer and make sure you select the PATH option mentioned in Step 2 above.
-
-**External resources:**
-- [Git Downloads](https://git-scm.com/downloads) (official installers for all platforms)
-- [Git installation guide](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git) (detailed instructions per OS)
+You should see a version number.
 
 ---
 
@@ -357,118 +267,51 @@ If you just installed Git and still get "command not found," close your terminal
 
 **What you see:**
 
-```
+```text
 ERROR: Package 'pygitgo' requires a different Python: 3.7.x not in '>=3.8'
 ```
 
-Or:
+or:
 
-```
+```text
 pip: command not found
 ```
 
-**What happened:**
+**Why:** GitGo needs Python 3.8 or newer. Yours is older, or you don't have Python.
 
-GitGo requires Python 3.8 or newer. Your system is running an older version, or Python isn't installed at all.
+> **On Windows, you can skip Python completely.** Run `winget install Huerte.GitGo` instead. It doesn't need Python.
 
----
+**Fix it.**
 
-### Step 1: Check your current Python version
+1. Get Python:
 
-```bash
-python --version
-```
+   | Your computer | Do this |
+   |---|---|
+   | **Windows** | Download it from [python.org/downloads](https://www.python.org/downloads/). On the first screen of the installer, **tick "Add python.exe to PATH"** before you click Install. It's easy to miss |
+   | **Mac** | Download it from [python.org/downloads](https://www.python.org/downloads/). (If you use Homebrew: `brew install python`) |
+   | **Ubuntu or Debian** | `sudo apt-get update && sudo apt-get install python3 python3-pip -y` |
+   | **Fedora** | `sudo dnf install python3 python3-pip -y` |
+   | **Termux** | `pkg install python` |
 
-On some systems you may need:
+2. Close your terminal and open a new one.
 
-```bash
-python3 --version
-```
+3. Check the number. It should be 3.8 or higher:
 
-If neither works, Python isn't installed.
+   ```bash
+   python3 --version
+   ```
 
----
+   (On Windows, type `python --version`.)
 
-### Step 2: Install or update Python
+4. Install GitGo:
 
-**Windows:**
+   ```bash
+   pip install pygitgo
+   ```
 
-1. Go to [python.org/downloads](https://www.python.org/downloads/) and download the latest version.
-2. Run the installer.
-3. On the first screen, check **Add Python to PATH** before clicking Install. This box is unchecked by default. If you miss it, your terminal won't be able to find Python.
+   If that doesn't work, type `pip3` instead of `pip`.
 
-**macOS:**
-
-Option A: Download from [python.org/downloads](https://www.python.org/downloads/).
-
-Option B (via Homebrew):
-
-```bash
-brew install python
-```
-
-**Linux (Debian/Ubuntu):**
-
-```bash
-sudo apt-get update && sudo apt-get install python3 python3-pip -y
-```
-
-**Linux (Fedora/RHEL/CentOS):**
-
-```bash
-sudo dnf install python3 python3-pip -y
-```
-
-**Termux:**
-
-```bash
-pkg install python
-```
-
----
-
-### Step 3: Confirm the version
-
-Close your terminal, open a new one, then run:
-
-```bash
-python3 --version
-```
-
-It should show 3.8 or higher.
-
----
-
-### Step 4: Install GitGo
-
-```bash
-pip install pygitgo
-```
-
-If `pip` doesn't work, try:
-
-```bash
-pip3 install pygitgo
-```
-
----
-
-### Step 5: Verify
-
-```bash
-gitgo -r
-```
-
----
-
-### Next check
-
-If you have multiple Python versions installed, `pip` and `python` might not be pointing to the same one. Run `pip --version` and check the path shown. It should mention Python 3.8 or higher. If it references an older version, use `pip3` instead of `pip` when installing.
-
-**External resources:**
-- [Python Downloads](https://www.python.org/downloads/) (official installers)
-- [Python on Windows FAQ](https://docs.python.org/3/faq/windows.html) (covers PATH issues in detail)
-- [pip installation guide](https://pip.pypa.io/en/stable/installation/) (if pip itself is missing)
+**How do I know it worked?** `gitgo -r` shows a version number.
 
 ---
 
@@ -476,76 +319,43 @@ If you have multiple Python versions installed, `pip` and `python` might not be 
 
 **What you see:**
 
-```
+```text
 git@github.com: Permission denied (publickey).
 fatal: Could not read from remote repository.
 ```
 
-**What happened:**
+**Why:** GitHub doesn't recognize your computer. Usually it's because you haven't logged in here yet.
 
-Git tried to connect to GitHub using SSH, but GitHub didn't accept the key. This usually means one of three things:
+**Fix it.**
 
-- You haven't run `gitgo user login` yet
-- The SSH key was deleted from GitHub
-- The SSH agent stopped holding the key in memory
-
----
-
-### Step 1: If you haven't logged in yet
-
-This is the most common cause. Run:
+**1.** Type this:
 
 ```bash
 gitgo user login
 ```
 
-GitGo will generate an SSH key and add it to your GitHub account. Follow the steps it shows. This works on all platforms including Termux.
+**2.** GitGo shows you a code:
 
----
+<img src="../assets/guides/login/browser-2-your-code.png" alt="Terminal showing a login code, with the code circled in red" width="750">
 
-### Step 2: Check if your key is still on GitHub
+**3.** Press `Enter`. Paste the code on the GitHub page that opens, and click **Authorize**.
 
-Go to [github.com/settings/keys](https://github.com/settings/keys). You should see at least two entries (one Authentication Key and one Signing Key) with the same fingerprint.
+**4.** If GitGo asks `SSH key ... already exists. Overwrite it?`, type `y`. That's an old key of GitGo's that stopped working, and you're replacing it.
 
-If the list is empty or the entries are missing, run `gitgo user login` again to generate new ones.
+**5.** When you see this, you're done. Try your push or pull again.
 
----
+<img src="../assets/guides/login/browser-4-done.png" alt="Terminal showing a green box that says Logged in" width="750">
 
-### Step 3: Test the SSH connection directly
+**Still denied?**
 
-```bash
-ssh -T git@github.com
-```
+1. Open [github.com/settings/keys](https://github.com/settings/keys). You should see a key under *Authentication keys*. If old GitGo keys are piled up there, delete them and log in again.
+2. Check the connection by typing this:
 
-A working connection responds with:
+   ```bash
+   ssh -T git@github.com
+   ```
 
-```
-Hi username! You've successfully authenticated, but GitHub does not provide shell access.
-```
-
-If you still see `Permission denied` after confirming your keys are on GitHub, delete all existing GitGo key entries at [github.com/settings/keys](https://github.com/settings/keys) and run `gitgo user login` again to start fresh.
-
----
-
-### Step 4: Check the SSH agent
-
-If Step 3 fails and your keys are on GitHub, the SSH agent might not be running. Go to [SSH agent not running](#ssh-agent-not-running), fix it, then come back and run Step 3 again.
-
----
-
-### Next check
-
-Check that your remote URL is using SSH and not HTTPS:
-
-```bash
-git remote -v
-```
-
-The URL should start with `git@github.com:`, not `https://`. If it starts with `https://`, switch it to SSH:
-
-```bash
-git remote set-url origin git@github.com:YourUsername/your-repo.git
-```
+   If it says `Hi` and your username, the connection is fine. If it mentions an **agent**, go to [SSH agent not running](#ssh-agent-not-running). If it says **timed out**, go to [Port 22 blocked](#port-22-blocked-by-your-network).
 
 ---
 
@@ -553,243 +363,162 @@ git remote set-url origin git@github.com:YourUsername/your-repo.git
 
 **What you see:**
 
-```
+```text
 Author identity unknown
 
 *** Please tell me who you are.
-
-Run
-
-  git config --global user.email "you@example.com"
-  git config --global user.name "Your Name"
 ```
 
-**What happened:**
+**Why:** Every commit has a name and an email written on it, so people know who made it. Git doesn't know yours yet.
 
-Every Git commit records who made it. Git found no name or email configured, so it stopped before creating the commit.
+**Fix it.** Pick one of these.
 
----
+### The easy way
 
-### Option A: Fix it with GitGo (recommended, works on all platforms)
+Log in. GitGo fills in your name and email from your GitHub account:
 
 ```bash
 gitgo user login
 ```
 
-GitGo sets your name and email automatically from your GitHub account at the end of the login flow.
-
----
-
-### Option B: Set it manually
-
-Run these two commands with your own details:
+Then check that it worked:
 
 ```bash
-git config --global user.email "your-email@example.com"
+gitgo user
+```
+
+You should see your name and email:
+
+<img src="../assets/guides/login/check-who-you-are.png" alt="gitgo user showing the Git username and email" width="750">
+
+### The manual way
+
+Use this if you don't use GitHub, or you want a different name. Run these two lines, one at a time, with your own name and email inside the quotes:
+
+```bash
 git config --global user.name "Your Name"
 ```
 
-Use the same email that's on your GitHub account. The `--global` flag means this applies to every repo on your computer.
-
----
-
-### Verify
-
-Confirm Git saved the values:
-
 ```bash
-git config --global user.email
-git config --global user.name
+git config --global user.email "you@example.com"
 ```
 
-Both should print what you just set. Then try your original command again.
+Nothing appears when they work. Now try again what you were doing.
 
----
+<details>
+<summary>I did this and it still shows the wrong name</summary>
 
-### Next check
+<br>
 
-The repo might have a local config that overrides the global one. Check with:
-
-```bash
-git config user.email
-git config user.name
-```
-
-If those return different or empty values, set them for this specific repo (run inside the repo folder, without `--global`):
+This one project might have its own name and email set, which beats the one for your whole computer. Go into the project folder and run the same two lines **without** `--global`:
 
 ```bash
-git config user.email "your-email@example.com"
 git config user.name "Your Name"
 ```
+
+```bash
+git config user.email "you@example.com"
+```
+
+</details>
 
 ---
 
 ## Old credentials blocking pushes
 
-**What you see:**
+**What you see:** It asks for a password when you push, or it says:
 
-A password prompt when you run `git push`, or a failure like:
-
-```
+```text
 remote: Invalid username or password.
 fatal: Authentication failed for 'https://github.com/...'
 ```
 
-**What happened:**
+**Why:** GitHub stopped accepting passwords for this back in 2021. Your computer is still trying an old saved one.
 
-Your system stored old GitHub credentials (a username and password) and sends them automatically when Git contacts GitHub. GitHub stopped accepting passwords for Git operations in August 2021. Those saved credentials always fail now. You need to clear them and switch to SSH.
+**Don't type your password in.** It won't work, however many times you try. The fix has two parts: delete the old password, then log in with GitGo.
 
----
+### Part 1: Delete the old saved password
 
-### Windows
+<details>
+<summary><b>Windows</b></summary>
 
-**Step 1: Confirm Windows Credential Manager is active**
+<br>
 
-```bash
-git config --global credential.helper
-```
+**1.** Press the `Windows` key, type **Credential Manager**, and open it.
 
-If the output is `manager` or `manager-core`, Credential Manager is storing the old credentials.
+**2.** Click **Windows Credentials**:
 
-**Step 2: Open Credential Manager**
+<img src="../assets/guides/troubleshooting/credential-manager-ui.png" alt="Credential Manager with the Windows Credentials button marked in red" width="750">
 
-1. Press `Win + S`
-2. Type **Credential Manager** and open it
-3. Click the **Windows Credentials** tab ![Credential Manager Click](../assets/guides/troubleshooting/credential-manager-ui.png)
+**3.** Look for anything called `git:https://github.com` or `github.com`. Click it to open it up.
 
-**Step 3: Remove GitHub entries**
+**4.** Click **Remove**, and say yes when it asks:
 
-Look for entries named like:
+<img src="../assets/guides/troubleshooting/credential-manager-git-remove.png" alt="A GitHub entry in Credential Manager with the Remove link marked" width="750">
 
-- `git:https://github.com`
-- `github.com`
-- `git:https://api.github.com`
+**5.** Do the same for every entry with `github.com` in its name.
 
-For each one you find:
+</details>
 
-1. Click the entry to expand it
-2. Click **Remove** ![Credential Manager Git Remove](../assets/guides/troubleshooting/credential-manager-git-remove.png)
-3. Confirm when the dialog appears
+<details>
+<summary><b>Mac</b></summary>
 
-Repeat for every GitHub-related entry.
+<br>
 
-**Step 4: Switch to SSH**
+1. Press `Command` + `Space`, type **Keychain Access**, and open it.
+2. In the search box, type `github.com`.
+3. Click each entry it finds and press `Delete`.
 
-```bash
-gitgo user login
-```
+</details>
 
-Follow the [Login Guide](login-guide.md) if you haven't done this yet. After that, pushes and pulls won't ask for a password.
+<details>
+<summary><b>Linux</b></summary>
 
----
+<br>
 
-### macOS
+1. Find out where the password is saved:
 
-**Step 1: Confirm the credential helper**
+   ```bash
+   git config --global credential.helper
+   ```
 
-```bash
-git config --global credential.helper
-```
+2. **If it says `store`:** open the file with `nano ~/.git-credentials`, delete every line that has `github.com` in it, then press `Ctrl` + `O`, `Enter`, `Ctrl` + `X`.
 
-If it says `osxkeychain`, macOS Keychain is storing the old credentials.
+3. **If it says `libsecret`:** type `git credential reject` and press `Enter`. Then type these two lines, and press `Enter` on an empty line at the end:
 
-**Step 2: Remove the stored credentials**
+   ```text
+   protocol=https
+   host=github.com
+   ```
 
-Open **Keychain Access** (press `Cmd + Space` and search for "Keychain Access"). Search for `github.com`. Delete any entries you find.
+4. **If it says nothing:** there's no saved password. Go on to Part 2.
 
-Alternatively, run this in your terminal:
+</details>
 
-```bash
-git credential-osxkeychain erase
-```
+<details>
+<summary><b>Termux (Android)</b></summary>
 
-When prompted, type the following exactly, then press Enter twice:
+<br>
 
-```
-host=github.com
-protocol=https
-```
+Termux doesn't save passwords unless you set that up. Go on to Part 2.
 
-**Step 3: Switch to SSH**
+</details>
 
-```bash
-gitgo user login
-```
+### Part 2: Log in with GitGo
 
----
+**1.** Go into your project folder. This matters: GitGo can only fix the project you're standing in.
 
-### Linux
-
-**Step 1: Confirm the credential helper**
-
-```bash
-git config --global credential.helper
-```
-
-**Step 2: Clear the credentials based on what the helper shows**
-
-If it says `store`, credentials are saved in plaintext at `~/.git-credentials`. Open that file:
-
-```bash
-nano ~/.git-credentials
-```
-
-Delete any lines that contain `github.com`. Save with `Ctrl + O`, exit with `Ctrl + X`.
-
-If it says `libsecret` or `gnome-libsecret`, run:
-
-```bash
-git credential reject
-```
-
-Type the following, then press Enter twice:
-
-```
-host=github.com
-protocol=https
-```
-
-**Step 3: Switch to SSH**
+**2.** Type:
 
 ```bash
 gitgo user login
 ```
 
----
+**3.** Follow the code steps. (New to this? Here's the [Login Guide](login-guide.md).)
 
-### Termux (Android)
+**4.** When GitGo asks `Your 'origin' uses HTTPS. Switch it to SSH?`, type `y`. **This is the part that stops the password questions.**
 
-Termux doesn't use a credential manager by default. If you're hitting this error, you're likely using an HTTPS remote URL.
-
-**Step 1: Check your remote URL**
-
-```bash
-git remote -v
-```
-
-**Step 2: Switch to SSH if the URL starts with `https://`**
-
-```bash
-git remote set-url origin git@github.com:YourUsername/your-repo.git
-```
-
-**Step 3: Set up SSH keys if you haven't yet**
-
-```bash
-gitgo user login
-```
-
----
-
-### Verify (all platforms)
-
-Try the push again:
-
-```bash
-git push
-```
-
-It should complete without asking for a password.
+**How do I know it worked?** Run `gitgo push` again. It doesn't ask for a password.
 
 ---
 
@@ -797,250 +526,209 @@ It should complete without asking for a password.
 
 **What you see:**
 
-```
+```text
 Could not open a connection to your authentication agent.
 ```
 
-Or:
+or:
 
-```
+```text
 Error connecting to agent: No such file or directory
 ```
 
-**What happened:**
+**Why:** The "SSH agent" is a small helper program that holds your key while your computer is on. It isn't running. You just need to start it.
 
-The SSH agent is a background process that holds your SSH key in memory while your computer is on. Without it, Git can't use the key to authenticate. It either stopped after a reboot or was never started.
+**Fix it.** Find your computer:
 
----
+<details>
+<summary><b>Windows</b></summary>
 
-### Windows
+<br>
 
-**Step 1.** Open PowerShell as Administrator.
+1. Right-click the Start button and choose **Terminal (Admin)** or **Windows PowerShell (Admin)**. Click **Yes** if Windows asks.
+2. Run this. It makes the helper start by itself from now on:
 
-Right-click the Start button and choose **Windows PowerShell (Admin)** or **Terminal (Admin)**.
+   ```powershell
+   Set-Service ssh-agent -StartupType Automatic
+   ```
 
-**Step 2.** Run:
+3. Run this. It starts the helper now:
 
-```powershell
-Set-Service ssh-agent -StartupType Automatic
-Start-Service ssh-agent
-```
+   ```powershell
+   Start-Service ssh-agent
+   ```
 
-The first line tells Windows to auto-start the agent every time you log in. The second line starts it right now without a reboot.
+4. Close that window and try again what you were doing.
 
-**Step 3.** Close PowerShell and try your original command again.
+</details>
 
----
+<details>
+<summary><b>Mac</b></summary>
 
-### macOS
+<br>
 
-macOS manages the SSH agent automatically. If you're still seeing this error, run:
+1. Start the helper:
 
-```bash
-eval "$(ssh-agent -s)"
-```
+   ```bash
+   eval "$(ssh-agent -s)"
+   ```
 
-Then add your key. On macOS Monterey and newer:
+2. Give it your key:
 
-```bash
-ssh-add --apple-use-keychain ~/.ssh/id_ed25519
-```
+   ```bash
+   ssh-add --apple-use-keychain ~/.ssh/gitgo_ed25519
+   ```
 
-On older macOS versions, use `-K` instead:
+   On a Mac from before 2021, use `-K` in place of `--apple-use-keychain`.
 
-```bash
-ssh-add -K ~/.ssh/id_ed25519
-```
+</details>
 
-The Keychain flag saves the key passphrase so you don't need to re-add the key after every reboot.
+<details>
+<summary><b>Linux</b></summary>
 
----
+<br>
 
-### Linux
+1. Start the helper:
 
-```bash
-eval $(ssh-agent -s)
-ssh-add ~/.ssh/id_ed25519
-```
+   ```bash
+   eval $(ssh-agent -s)
+   ```
 
-On most Linux desktop environments, the SSH agent starts automatically when you log in. If it doesn't on your setup, add these lines to your `~/.bashrc` to start it automatically:
+2. Give it your key:
+
+   ```bash
+   ssh-add ~/.ssh/gitgo_ed25519
+   ```
+
+If you have to do this after every restart, add these lines to the end of the file `~/.bashrc`:
 
 ```bash
 if [ -z "$SSH_AUTH_SOCK" ]; then
   eval $(ssh-agent -s)
-  ssh-add ~/.ssh/id_ed25519
+  ssh-add ~/.ssh/gitgo_ed25519
 fi
 ```
 
-Then run `source ~/.bashrc` to apply it immediately.
+</details>
 
----
+<details>
+<summary><b>Termux (Android)</b></summary>
 
-### Termux (Android)
+<br>
+
+1. Start the helper:
+
+   ```bash
+   eval $(ssh-agent -s)
+   ```
+
+2. Give it your key:
+
+   ```bash
+   ssh-add ~/.ssh/gitgo_ed25519
+   ```
+
+Termux forgets this every time you close it. To make it automatic, run this once:
 
 ```bash
-eval $(ssh-agent -s)
-ssh-add ~/.ssh/id_ed25519
+echo 'if [ -z "$SSH_AUTH_SOCK" ]; then eval $(ssh-agent -s) && ssh-add ~/.ssh/gitgo_ed25519 2>/dev/null; fi' >> ~/.bashrc
 ```
 
-The SSH agent doesn't persist across Termux sessions. To make it start automatically every time you open Termux, add this to `~/.bashrc`:
+</details>
 
-```bash
-echo 'if [ -z "$SSH_AUTH_SOCK" ]; then eval $(ssh-agent -s) && ssh-add ~/.ssh/id_ed25519 2>/dev/null; fi' >> ~/.bashrc
-```
-
----
-
-### Verify
-
-Test the connection to GitHub:
+**How do I know it worked?** Type this:
 
 ```bash
 ssh -T git@github.com
 ```
 
-A working response:
+You should see:
 
-```
+```text
 Hi username! You've successfully authenticated, but GitHub does not provide shell access.
 ```
 
----
+The "does not provide shell access" part sounds like an error. **It isn't. That message means it worked.**
 
-### Next check
-
-Make sure the key file path is correct. If GitGo generated your keys, they're usually at `~/.ssh/id_ed25519`. Confirm they exist:
-
-```bash
-ls ~/.ssh/
-```
-
-If you don't see `id_ed25519` and `id_ed25519.pub`, run `gitgo user login` to generate new keys.
-
-**External resources:**
-- [GitHub: Generating a new SSH key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent) (official step-by-step from GitHub)
-- [GitHub: Working with the SSH agent](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent#adding-your-ssh-key-to-the-ssh-agent)
+**It says `No such file` about your key?** Then there's no key yet. Run `gitgo user login` and it will make one.
 
 ---
 
 ## Port 22 blocked by your network
 
-**What you see:**
+**What you see:** It hangs for a while, then:
 
-```
+```text
 ssh: connect to host github.com port 22: Connection timed out
 fatal: Could not read from remote repository.
 ```
 
-**What happened:**
+**Why:** A "port" is like a door that internet traffic goes through. Git usually uses door number 22, and some wifi (school, office, hotel) keeps that door shut. GitHub has a second door, number 443, which is almost always open. We'll use that one.
 
-SSH normally connects on port 22. Some networks (office, school, hotel, public wifi) block this port. The command hangs because it can't reach GitHub, then gives up after a timeout.
+**The quickest fix:** connect to your phone's hotspot and try again. If it works there, it was the wifi.
 
-GitHub also accepts SSH connections over port 443, which is the port used for regular HTTPS traffic. Most networks keep port 443 open.
+**The permanent fix:**
 
----
-
-### Step 1: Confirm port 22 is blocked
-
-```bash
-ssh -T git@github.com
-```
-
-If it hangs for about 30 seconds and then times out, port 22 is blocked.
-
----
-
-### Step 2: Test if port 443 works
+**1.** Check that the second door works for you. Type:
 
 ```bash
 ssh -T -p 443 git@ssh.github.com
 ```
 
-If you see:
+The first time, it may ask `Are you sure you want to continue connecting?`. Compare the fingerprint it shows with the ones on [GitHub's official list](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints). If it matches, type `yes`.
 
-```
-Hi username! You've successfully authenticated, but GitHub does not provide shell access.
-```
+- **It says `Hi` and your username:** great, go on to 2.
+- **It times out again:** this wifi blocks both. You'll need another network.
 
-Port 443 works on your network. Continue to Step 3.
+**2.** Open your SSH settings file. It's called `config`, with nothing after the name.
 
-If this also times out, your network is blocking all external SSH. Try switching to a mobile hotspot or a different network.
+| Your computer | Type this to open it |
+|---|---|
+| **Windows** | `notepad $HOME\.ssh\config` |
+| **Mac, Linux, Termux** | `nano ~/.ssh/config` |
 
----
+**3.** There may already be text in it, including some lines marked `gitgo`. **Leave all of that alone.** Go to the very bottom and add:
 
-### Step 3: Configure SSH to always use port 443 for GitHub
-
-Open (or create) the SSH config file for your platform:
-
-**Windows:** `C:\Users\YourName\.ssh\config` (no file extension, just `config`)
-
-**macOS / Linux / Termux:** `~/.ssh/config`
-
----
-
-**Windows:**
-
-Open Notepad and navigate to `C:\Users\YourName\.ssh\`. If `config` doesn't exist, create a new file there. Add:
-
-```
+```text
 Host github.com
   Hostname ssh.github.com
   Port 443
   User git
 ```
 
-Save it as `config` with no file extension. Confirm Notepad didn't add `.txt` by enabling "Show file name extensions" in File Explorer under View settings. If it shows `config.txt`, rename it and remove the `.txt` part.
+**4.** Save it.
 
----
+- **Notepad:** press `Ctrl` + `S`
+- **nano:** press `Ctrl` + `O`, then `Enter`, then `Ctrl` + `X`
 
-**macOS, Linux, and Termux:**
-
-```bash
-nano ~/.ssh/config
-```
-
-Add:
-
-```
-Host github.com
-  Hostname ssh.github.com
-  Port 443
-  User git
-```
-
-Save with `Ctrl + O`, exit with `Ctrl + X`.
-
----
-
-### Step 4: Verify
+**5.** Test it:
 
 ```bash
 ssh -T git@github.com
 ```
 
-It should now connect through port 443 and show the success message.
+If it says `Hi` and your username, you're done. Push and pull as normal.
 
----
+**Didn't work, on Windows?** Notepad sometimes saves the file as `config.txt`. In File Explorer, click **View**, turn on **File name extensions**, and if you see `config.txt`, rename it to `config`.
 
-### Next check
-
-On Windows, double-check that the config file has no `.txt` extension. On all platforms, make sure the indentation in the config file uses spaces, not tabs, and that there's no trailing whitespace. Even a small formatting mistake can cause SSH to ignore the config.
-
-**External resources:**
-- [GitHub: Using SSH over the HTTPS port](https://docs.github.com/en/authentication/troubleshooting-ssh/using-ssh-over-the-https-port) (official GitHub guide for this exact problem)
+GitHub has its own page about this too: [Using SSH over the HTTPS port](https://docs.github.com/en/authentication/troubleshooting-ssh/using-ssh-over-the-https-port).
 
 ---
 
 ## Nothing worked
 
-If you've gone through the relevant section and still have the same problem, open a Bug Report on GitHub. The issue template will prompt you for your environment details (like your OS and Python version) and the exact error output.
+Ask us. You're not bothering anyone.
 
-> **Note:** If you are reporting a security problem, please do NOT open a bug report. See [SECURITY.md](../SECURITY.md) instead.
+1. Go to [github.com/Huerte/GitGo/issues](https://github.com/Huerte/GitGo/issues) and click **New issue**.
+2. Choose **Bug report** and fill in what it asks.
+3. **Paste everything your terminal said**, not just the last line. The real cause is often a few lines up.
+4. Add what `gitgo doctor` says, if it runs.
 
-More detail means a faster fix. Don't just paste the last error line in the issue body. The lines before it often show the real cause.
-
-**Open an issue here:** [github.com/Huerte/GitGo/issues](https://github.com/Huerte/GitGo/issues)
+> [!CAUTION]
+> Before you paste, look for passwords or tokens and delete them. An issue is public. Anyone can read it.
+>
+> If you think you found a **security problem**, don't open an issue. Read [SECURITY.md](../SECURITY.md) instead.
 
 ---
 
-*Back to [README](../README.md) | [Login Guide](login-guide.md) | [First Contribution](first-contribution.md)*
+*Back to [README](../README.md) | [Login Guide](login-guide.md) | [Commands](commands.md) | [First Contribution](first-contribution.md)*

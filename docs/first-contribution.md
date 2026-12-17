@@ -1,192 +1,293 @@
-# Your First Contribution to GitGo
+# Your first contribution to GitGo
 
-This guide covers every step from setting up the code on your computer to submitting a pull request. It assumes you've never done this before, and that's fine.
+This guide takes you from "I've never done this" to "I sent a change to a real project". Every step is here, in order, with pictures.
 
-If something doesn't work as described, open an issue and ask.
+- It takes about **30 minutes** the first time.
+- **You can't break GitGo.** You'll be working on your own copy, and nothing goes into the real project until a maintainer approves it.
+- Stuck? [Open an issue and ask](https://github.com/Huerte/GitGo/issues). That's completely fine.
+
+## The whole thing in one picture
+
+```text
+  1. Fork      Make your own copy of GitGo on GitHub
+       ↓
+  2. Clone     Download your copy to your computer
+       ↓
+  3. Set up    Get it running, and log in
+       ↓
+  4. Pick      Choose something to work on
+       ↓
+  5. Branch    Make a safe space for your change
+       ↓
+  6. Change    Edit the files
+       ↓
+  7. Push      Send your change to your copy on GitHub
+       ↓
+  8. Ask       Open a pull request: "Can you add this?"
+       ↓
+  9. Wait      A maintainer reads it and replies
+```
 
 ---
 
-## What You Need
+## Before you start
 
-Before starting, make sure you have these installed:
+Get these three things. All are free.
 
-- **Python 3.8 or newer**
-- **Git**: download at [git-scm.com](https://git-scm.com) if you don't have it
-- **A GitHub account**: free at [github.com](https://github.com)
+1. **A GitHub account.** Make one at [github.com/signup](https://github.com/signup).
+2. **Git.** Download it at [git-scm.com](https://git-scm.com/downloads) and install it.
+3. **Python 3.8 or newer.** Download it at [python.org/downloads](https://www.python.org/downloads/). On Windows, tick **Add python.exe to PATH** on the first screen of the installer.
 
-## Step 1: Fork the Project
+You'll also need a **terminal**, the window where you type commands:
 
-A fork is your own personal copy of the GitGo repository on GitHub. You need it because you can't push code directly to the main repo.
+| Your computer | How to open the terminal |
+|---|---|
+| **Windows** | Press the `Windows` key, type `terminal`, press `Enter` |
+| **Mac** | Press `Command` + `Space`, type `terminal`, press `Enter` |
+| **Linux** | Press `Ctrl` + `Alt` + `T` |
 
-**1.** Go to [github.com/Huerte/GitGo](https://github.com/Huerte/GitGo).
+---
 
-This is the main project page. Look for the **Fork** button near the top right.
+## Step 1: Fork the project
+
+A **fork** is your own copy of the project, on your GitHub account.
+
+**1.** Go to [github.com/Huerte/GitGo](https://github.com/Huerte/GitGo). This is the real project.
 
 <img src="../assets/guides/first-contribution/step-1-1.png" alt="GitGo repository page on GitHub" height="380">
 
-**2.** Click the **Fork** button. It's in the top-right area of the page, next to the Star and Watch buttons.
+**2.** Click the **Fork** button, near the top right.
 
 <img src="../assets/guides/first-contribution/step-1-2.png" alt="Fork button location on GitHub" height="380">
 
-**3.** GitHub will show a short form asking where to put the fork. You don't need to change anything. The owner should already be set to your own username. Click **Create fork**.
+**3.** Don't change anything on the next page. Just click **Create fork**.
 
 <img src="../assets/guides/first-contribution/step-1-3.png" alt="Create fork confirmation screen" height="380">
 
-After a few seconds, GitHub redirects you to your own copy of the repo. You can tell it's yours because the URL and the top-left heading will say `YOUR_USERNAME/GitGo`, not `Huerte/GitGo`. Keep this page open. You'll use it in the next step.
+**How do I know it worked?** After a few seconds, the top of the page says `YOUR_USERNAME/GitGo` instead of `Huerte/GitGo`. That's your copy. Keep this page open.
 
-## Step 2: Clone to Your Computer
+---
 
-Cloning downloads the repository from GitHub to your local machine so you can edit the files.
+## Step 2: Clone it to your computer
 
-**1.** On your fork page, click the green **Code** button. It opens a small dropdown with a URL.
+**Cloning** means downloading your copy, so you can edit it.
+
+**1.** On your copy's page, click the green **Code** button.
 
 <img src="../assets/guides/first-contribution/step-2-1.png" alt="Code button on fork page" height="300">
 
-**2.** Copy the HTTPS URL shown there. It'll look like `https://github.com/YOUR_USERNAME/GitGo.git`.
-
-Make sure you're copying from **your fork**, not from the original `Huerte/GitGo` repo.
+**2.** Copy the **HTTPS** link it shows you. It should have **your** username in it.
 
 <img src="../assets/guides/first-contribution/step-2-2.png" alt="Copy the HTTPS clone URL from the dropdown" height="380">
 
-**3.** Open your terminal and run:
+**3.** In your terminal, type `git clone`, a space, then paste the link. Press `Enter`.
 
 ```bash
 git clone https://github.com/YOUR_USERNAME/GitGo.git
 ```
 
-Replace `YOUR_USERNAME` with your actual GitHub username.
+When it's finished, it looks like this:
 
-<img src="../assets/guides/first-contribution/step-2-3.png" alt="Terminal showing git clone running" height="250">
+<img src="../assets/guides/first-contribution/step-2-3.png" alt="Terminal showing git clone finishing" height="250">
 
-**4.** Move into the folder that was just created:
+**4.** Go into the folder you just downloaded:
 
 ```bash
 cd GitGo
 ```
 
+The end of the line in your terminal changes to `GitGo`. That means you're inside:
+
 <img src="../assets/guides/first-contribution/step-2-4.png" alt="Terminal after cd into GitGo" height="250">
 
-**5.** Add the original repository as the upstream remote. This lets you pull in future updates from the main project without affecting your fork.
+**5.** Tell Git where the real project lives, so you can get its updates later. Copy this line as it is:
 
 ```bash
 git remote add upstream https://github.com/Huerte/GitGo.git
 ```
 
-## Step 3: Set Up the Code
+If nothing appears after you press `Enter`, it worked.
 
-Make sure your terminal is still inside the `GitGo` folder. If you reopened it, run `cd GitGo` first.
+> [!IMPORTANT]
+> **Every command from here on is typed inside the `GitGo` folder.** If you close the terminal and come back later, type `cd GitGo` first.
 
-Run this command to install the project in editable mode:
+---
+
+## Step 3: Set it up
+
+**1.** Install the project. Copy this line, including the dot and the quotes:
 
 ```bash
 pip install -e ".[dev]"
 ```
 
-The `-e` flag means "editable." Any code change you make takes effect immediately without reinstalling. The `[dev]` part installs the extra tools you need to run tests.
+It prints a lot of text and takes a minute. That's normal. (On a Mac or Linux, if it says `pip: command not found`, type `pip3` instead of `pip`.)
 
-Then verify it worked:
+**2.** Check that it worked:
 
 ```bash
 gitgo -r
 ```
 
-<img src="../assets/guides/first-contribution/step-3-1.png" alt="GitGo is working" height="250">
+You should see the name and a version number. Yours may be a different number:
 
-The `-r` flag checks that GitGo is ready to run. You should see a short status message with no errors.
+<img src="../assets/guides/first-contribution/step-3-1.png" alt="gitgo -r printing GitGo and a version number" width="700">
 
-> **Important:** Before moving to the next step, make sure you have connected GitGo to your GitHub account. If you haven't done this yet, run `gitgo user login` and follow the [Login Guide](login-guide.md) first.
+### Log in to GitHub
 
-## Step 4: Pick a Task
+Without this, you won't be able to send your change in Step 7.
 
-You have two places to find something to work on.
+**1.** Still inside the `GitGo` folder, run:
 
-**Option A: The Good First Issues table in CONTRIBUTING.md**
+```bash
+gitgo user login
+```
 
-The [Good First Issues](../CONTRIBUTING.md#good-first-issues) table is curated directly in the repo. Each entry has a difficulty rating, a starting file, and a clear description of what to build. This is the best place to start if you want a task that's already been thought through.
+**2.** GitGo shows you a code. Press `Enter`, and GitHub opens in your browser.
 
-**Option B: The GitHub Issues tab**
+<img src="../assets/guides/login/browser-2-your-code.png" alt="Terminal showing a login code, with the code circled in red" width="700">
 
-You can also browse the [open issues](https://github.com/Huerte/GitGo/issues) on GitHub. Filter by the `good first issue` label to narrow it down.
+**3.** On the GitHub page, paste the code, click **Continue**, then click **Authorize**.
 
-**Claiming the issue**
+**4.** Go back to your terminal. If it asks `Your 'origin' uses HTTPS. Switch it to SSH?`, type `y` and press `Enter`.
 
-Once you pick an issue from the table or the Issues tab, click its title to open the full issue page on GitHub. Scroll to the very bottom to find the comment box. Leave a short comment to let others know you're working on it. Something like "I would like to work on this!" is enough.
+**5.** When you see **Logged in.**, you're done.
+
+<img src="../assets/guides/login/browser-4-done.png" alt="Terminal showing a green box that says Logged in" width="700">
+
+Got stuck? The [Login Guide](login-guide.md) explains each step slowly.
+
+---
+
+## Step 4: Pick something to work on
+
+For your first time, **pick something small**. A spelling mistake counts.
+
+There are two places to look:
+
+- **The [Good First Issues](../CONTRIBUTING.md#good-first-issues) list.** Each one says how hard it is and which file to start in. Start here.
+- **The [open issues](https://github.com/Huerte/GitGo/issues) on GitHub.** Look for the label `good first issue`.
+
+Found one? **Tell people you're taking it**, so two of you don't do the same work:
+
+1. Click the issue's title to open it.
+2. Scroll to the bottom, to the comment box.
+3. Write `I would like to work on this!` and post it.
 
 <img src="../assets/guides/first-contribution/step-4-1.png" alt="Claiming a GitHub issue with a comment" height="380">
 
-## Step 5: Create a Branch
+---
 
-A branch is a separate copy of the code inside your local repo. It keeps your changes isolated from the main code until they're reviewed and accepted.
+## Step 5: Make a branch
 
-Run this command to create a new branch and switch to it:
+A **branch** is a safe space for your change. If you mess it up, the rest is untouched.
+
+Type this, but change the last part to a short name for your change, with dashes instead of spaces:
 
 ```bash
 git checkout -b feat/your-feature-name
 ```
 
-Name it using one of our prefixes (`feat/`, `fix/`, `docs/`, or `chore/`) based on what you're doing. For example: `feat/log-command`, `fix/readme-typo`, or `docs/first-contribution`.
+<img src="../assets/guides/first-contribution/step-5-1.png" alt="Terminal saying Switched to a new branch" height="250">
 
-<img src="../assets/guides/first-contribution/step-5-1.png" alt="Terminal showing git checkout -b command" height="250">
+Which word goes before the `/`?
 
-## Step 6: Make Your Change
+| You are... | Start with | Example |
+|---|---|---|
+| Adding something new | `feat/` | `feat/log-command` |
+| Fixing something broken | `fix/` | `fix/crash-on-pull` |
+| Changing the docs | `docs/` | `docs/readme-typo` |
+| Tidying up | `chore/` | `chore/remove-old-file` |
 
-Open the project in any editor you prefer. VS Code, Vim, Nano, whatever works for you.
+---
 
-Find the file you need, make your edits, and save. To see which files you've changed, run:
+## Step 6: Make your change
+
+**1.** Open the `GitGo` folder in any editor. [VS Code](https://code.visualstudio.com) is a good one if you don't have a favorite.
+
+**2.** Find the file, make your change, and **save it**.
+
+**3.** Check that Git noticed:
 
 ```bash
 git status
 ```
 
-Modified files show up in red. Staged files show up in green. (If your terminal doesn't show colors, look for the file names under "Changes not staged for commit" or "Changes to be committed".)
+You should see your file's name in red. Red means "changed, but not saved into Git yet". That's what you want right now.
 
-<img src="../assets/guides/first-contribution/step-6-1.png" alt="git status output showing changed files" height="250">
+<img src="../assets/guides/first-contribution/step-6-1.png" alt="git status showing a changed file in red" height="250">
 
-## Step 7: Commit and Push
+Don't see your file? You probably didn't save it in your editor.
 
-Once your change is working, you need to save it (commit) and send it to your GitHub fork (push).
+**4.** If you changed any code (not just docs), run the tests to make sure nothing broke:
 
-**Stage your files.** This tells Git which changes to include:
+```bash
+pytest
+```
+
+---
+
+## Step 7: Send it to GitHub
+
+You can do this **the GitGo way (one line)** or **the Git way (three lines)**. They do the same thing. Pick one.
+
+### The GitGo way
+
+Type `gitgo push`, your branch name, and a short note in quotes about what you did:
+
+```bash
+gitgo push docs/fix-typo "docs: fix a typo in the README"
+```
+
+Green box? It's on GitHub. **Go to Step 8.**
+
+<img src="../assets/guides/first-contribution/step-7-2.png" alt="gitgo push saving a change and sending it to a branch called docs/fix-typo" width="700">
+
+### The Git way
+
+**First**, choose the files to include. The dot means "all of them":
 
 ```bash
 git add .
 ```
 
-**Create a commit.** Write a short message describing what you changed. (The `fix:` prefix is a commit convention. See [Commit Messages](../CONTRIBUTING.md#commit-messages) for the full list.)
+**Second**, save them with a note about what you did:
 
 ```bash
-git commit -m "fix: corrected the spelling in README"
+git commit -m "docs: fix a typo in the README"
 ```
 
-**Push to your fork.** This sends your branch up to GitHub. (The `-u` flag tells Git to remember this branch and remote. After the first push, you can run `git push` without `-u`.)
+**Third**, send them to GitHub. Use your branch name from Step 5:
 
 ```bash
-git push -u origin feat/your-feature-name
+git push -u origin docs/fix-typo
 ```
 
-<img src="../assets/guides/first-contribution/step-7-1.png" alt="Terminal showing all three commands completed" height="300">
+<img src="../assets/guides/first-contribution/step-7-1.png" alt="Terminal showing git add, git commit and git push completed" height="300">
 
-With GitGo installed, those three commands can also be run as: `gitgo push feat/your-feature-name "fix: corrected the spelling in README"`.
+> [!TIP]
+> Notes start with the same kind of word as branches: `feat:`, `fix:`, `docs:`, or `chore:`. The full list is in [Commit Messages](../CONTRIBUTING.md#commit-messages).
 
-<img src="../assets/guides/first-contribution/step-7-2.png" alt="Terminal showing gitgo push command execution" height="300">
+---
 
-## Step 8: Open a Pull Request
+## Step 8: Open a pull request
 
-A pull request (PR) is how you ask the maintainer to merge your changes into the main project.
+A **pull request** is you saying to the maintainer: "I made this. Can you add it?"
 
-**1.** Go back to your fork page on GitHub. You'll see a yellow banner at the top that appeared after you pushed your branch.
+**1.** Go back to your copy's page on GitHub and refresh it. There's a yellow bar near the top.
 
 <img src="../assets/guides/first-contribution/step-8-1.png" alt="Fork page on GitHub showing the yellow push banner" height="380">
 
-**2.** Click the **Compare & pull request** button on that banner.
+**2.** Click **Compare & pull request** on that bar.
 
 <img src="../assets/guides/first-contribution/step-8-2.png" alt="Compare and pull request button on the yellow banner" height="380">
 
-**3.** Fill in the title and description. Our repository uses a Pull Request template that automatically appears in the text box. Fill it out by putting an `x` inside the brackets for the checkboxes (like `[x]`), and writing `Closes #75` (use the actual issue number) to link it to the issue you claimed.
+**3.** Fill in the form. Some text is already in the box, waiting for you:
 
-In the Changes section, list what you added or fixed as bullet points. For example: `- Fixed spelling in README.md`.
-
-Keep the title short and direct, like `feat: add basic git tag wrapper`.
+- **Title:** a short summary, like `docs: fix a typo in the README`
+- **Changes:** what you did, as a short list, like `- Fixed spelling in README.md`
+- **Issue number:** write `Closes #75`, but with the number of the issue you picked
+- **Checkboxes:** to tick one, change `[ ]` into `[x]`
 
 <img src="../assets/guides/first-contribution/step-8-3.png" alt="Pull request form with the template filled in" height="380">
 
@@ -194,10 +295,20 @@ Keep the title short and direct, like `feat: add basic git tag wrapper`.
 
 <img src="../assets/guides/first-contribution/step-8-4.png" alt="Create pull request button at the bottom of the form" height="380">
 
-## Step 9: What Happens Next
+**That's it. You just contributed to an open source project.**
 
-A maintainer will read through your code and may leave comments asking for changes. That's a normal part of the process, not a rejection.
+---
 
-If changes are requested, edit the files on your computer, then run the add, commit, and push steps again (or use `gitgo push`). The PR updates automatically, no need to close and reopen it.
+## Step 9: What happens next
 
-For deeper information about the project structure, test conventions, and code style, read the full [Contributing Guide](../CONTRIBUTING.md). If you run into any errors along the way, the [Troubleshooting Guide](troubleshooting.md) covers the most common ones.
+A maintainer will read your change. One of two things happens:
+
+- **They approve it.** It becomes part of GitGo. You're done.
+- **They ask you to change something.** This is very normal and doesn't mean you did badly. To answer:
+  1. Edit the files on your computer and save them.
+  2. Run `gitgo push "what you fixed"`.
+  3. That's all. Your pull request updates by itself. **Don't open a new one.**
+
+---
+
+Want to know more about how the project is organized? Read the [Contributing Guide](../CONTRIBUTING.md). Got an error? Look in [Troubleshooting](troubleshooting.md).

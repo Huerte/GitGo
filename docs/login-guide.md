@@ -1,280 +1,334 @@
-# Login Guide: `gitgo user login`
+# How to log in to GitGo
 
-> **Browser login:** when your GitGo build has browser login enabled, `gitgo user login` shows a short code, opens GitHub, and registers the key for you once you approve. The manual steps below are the fallback, and are used automatically if the browser flow is unavailable or canceled.
->
-> **Your keys are safe:** GitGo uses its own key, `~/.ssh/gitgo_ed25519`. It never replaces `~/.ssh/id_ed25519`. If an older GitGo created that key, it is copied to the new name on first use and the original is left in place.
+Logging in lets GitGo send your work to your GitHub account.
 
-## Browser Login (Recommended)
+- It takes about **1 minute**.
+- You do it **once** on each computer.
+- You **don't** type your GitHub password into GitGo. Ever.
 
-GitGo supports GitHub's browser-based authorization flow. When available, this is the easiest way to connect your GitHub account without manually copying SSH keys into GitHub.
+The whole thing is: **get a code, give the code to GitHub, click a green button.**
 
-### Step 1: Start login
+### Jump to what you need
 
-Open your terminal and run:
+- [I want to log in](#log-in-6-steps)
+- [I want to check if I'm already logged in](#am-i-already-logged-in)
+- [GitGo asked me a question and I don't know what to answer](#gitgo-asked-me-a-question)
+- [Something went wrong](#something-went-wrong)
+- [I want to log out](#how-to-log-out)
+
+---
+
+## Before you start
+
+You need two things:
+
+1. **A GitHub account.** Don't have one? Make one for free at [github.com/signup](https://github.com/signup), then come back.
+2. **GitGo on your computer.** Don't have it? [Install it first](../README.md#install), then come back.
+
+You will also need a **terminal**. That's the window where you type commands. Here's how to open it:
+
+| Your computer | How to open the terminal |
+|---|---|
+| **Windows** | Press the `Windows` key, type `terminal`, press `Enter` |
+| **Mac** | Press `Command` + `Space`, type `terminal`, press `Enter` |
+| **Linux** | Press `Ctrl` + `Alt` + `T` |
+| **Android** | Open the **Termux** app |
+
+---
+
+## Log in: 6 steps
+
+Do them in order. Don't skip any.
+
+> The pictures show a pretend user called `octocat`. You will see your own name instead.
+
+### Step 1: Type the command
+
+Click inside the terminal. Type this, exactly:
 
 ```bash
 gitgo user login
 ```
 
-If GitGo detects an existing connection using its own SSH key, it confirms that you're already logged in.
+Then press `Enter`.
 
-Otherwise, GitGo starts the login process and displays a short authorization code and a GitHub verification URL.
-
-### Step 2: Authorize GitGo on GitHub
-
-1. Copy the authorization code shown in your terminal. GitGo also attempts to copy it to your clipboard automatically.
-2. Press Enter to open the GitHub verification page in your browser.
-3. Paste or enter the code and approve GitGo's requested access.
-
-If your browser does not open automatically, visit the verification URL displayed in your terminal.
-
-### Step 3: Wait for GitGo to finish
-
-Return to your terminal while GitGo waits for authorization.
-
-Once approved, GitGo automatically:
-
-- Retrieves your GitHub username and email.
-- Generates a GitGo-managed SSH key.
-- Registers the public key with GitHub for authentication and commit signing.
-- Verifies the SSH connection.
-- Configures your Git identity and SSH commit signing.
-
-You do not need to manually add SSH keys to GitHub when this process succeeds.
-
-### If Browser Login Doesn't Work
-
-If browser authorization is unavailable, canceled, expires, or cannot complete, GitGo may fall back to manual SSH setup.
-
-Follow the **Manual SSH Login (Fallback)** instructions below to finish connecting your account.
-
-
-This guide walks you through connecting GitGo to your GitHub account. You only need to do this **once** on each computer you use.
+<img src="../assets/guides/login/browser-1-type-command.png" alt="Terminal with the command gitgo user login typed in">
 
 ---
 
-## Before You Start
+### Step 2: Find your code
 
-Make sure you have:
+GitGo shows you a short code. It has letters and numbers with a dash in the middle.
 
-- GitGo installed. Run `gitgo -r` to check. It should not show any errors.
-- A GitHub account. If you don't have one, create it at [github.com](https://github.com).
-- OpenSSH installed. On most computers, this is already present by default.
+<img src="../assets/guides/login/browser-2-your-code.png" alt="Terminal showing a login code, with the code circled in red">
 
----
+GitGo already copied the code for you, so you can paste it later.
 
-## What Happens During Manual SSH Login
-
-GitGo does these things for you:
-
-1. Checks if you are already connected to GitHub
-2. Asks for your GitHub email address
-3. Generates an SSH key tied to that email
-4. Displays the public key for you to copy
-5. Waits for you to copy it, then opens GitHub in your browser
-6. Waits for you to add both keys on GitHub, then presses Enter to verify
-7. Tests the SSH connection
-8. Sets up your Git name and email from your GitHub account
-
-You will add the same key **twice** on GitHub: once as an **Authentication Key** (for pushing and pulling), and once as a **Signing Key** (so your commits show a **Verified** badge). Both entries use the exact same key text.
+> [!IMPORTANT]
+> - **Use the code on your screen**, not the one in this picture. You get a new code every time.
+> - **Don't press `Ctrl` + `C` to copy it.** In a terminal, that means "stop". The code is already copied.
 
 ---
 
-## Manual SSH Login (Fallback)
+### Step 3: Press Enter
 
-### Step 1: Run the command
+Press the `Enter` key once.
 
-Open your terminal and run:
+Your web browser (Chrome, Edge, Safari...) opens a GitHub page by itself.
+
+**No page opened?** Open your browser yourself and go to **[github.com/login/device](https://github.com/login/device)**.
+
+---
+
+### Step 4: Give the code to GitHub
+
+You are in your browser now. Do these one at a time:
+
+1. **If GitHub asks you to sign in**, sign in like you normally do.
+2. **If GitHub asks which account to use**, pick yours and click **Continue**.
+3. **You'll see empty boxes for the code.** Click the first box and paste:
+   - Windows or Linux: `Ctrl` + `V`
+   - Mac: `Command` + `V`
+   - Pasting doesn't work? Just type the code.
+4. Click the green **Continue** button.
+5. GitHub asks if you want to let GitGo in. Click the green **Authorize** button.
+6. GitHub tells you that you're all set. You're finished with the browser.
+
+> **Is it safe to click Authorize?** Yes. You're letting GitGo do three things: see your GitHub username, see your email, and add a "key" to your account so GitHub recognizes this computer. You can take this back any time at [github.com/settings/applications](https://github.com/settings/applications).
+
+---
+
+### Step 5: Go back to the terminal
+
+Click on the terminal window again. **You don't need to type anything.**
+
+It will say it's waiting for you. Give it a few seconds. It notices by itself that you clicked Authorize.
+
+<img src="../assets/guides/login/browser-3-waiting.png" alt="Terminal saying it is waiting for you to approve on GitHub">
+
+---
+
+### Step 6: Look for "Logged in."
+
+When you see this green box, **you're done**.
+
+<img src="../assets/guides/login/browser-4-done.png" alt="Terminal showing a green box that says Logged in">
+
+That's it. You never have to do this again on this computer.
+
+GitGo also filled in your name and email for you (if this computer didn't have them yet), so your work shows up as yours.
+
+---
+
+## Am I already logged in?
+
+Run the same command again. It's safe to run as many times as you like:
 
 ```bash
 gitgo user login
 ```
 
-GitGo first checks if your computer is already connected to GitHub via SSH.
+If you see this, you're already logged in and there's nothing to do:
 
-**Already logged in via a GitGo-managed key:**
-GitGo confirms the connection, configures SSH commit signing, and sets up your Git identity. No further steps needed.
+<img src="../assets/guides/login/already-logged-in.png" alt="Terminal saying Already logged in via GitGo">
 
-<img src="../assets/guides/login/step-1-already-logged-in.png" alt="Already logged in message" height="170">
+To see **which name and email** your work will be saved under, run:
 
-**Connected via a key GitGo did not create:**
-GitGo warns you that it cannot manage this connection. To get SSH signing and verified commits through GitGo, you need to log out first:
+```bash
+gitgo user
+```
+
+<img src="../assets/guides/login/check-who-you-are.png" alt="Terminal showing the Git username and email">
+
+---
+
+## GitGo asked me a question
+
+Sometimes GitGo asks you something that ends in `(y/n)`. That means: type `y` for yes or `n` for no, then press `Enter`.
+
+Find your question below.
+
+### "Set up GitGo's key for Verified commits?"
+
+<img src="../assets/guides/login/question-existing-key.png" alt="Terminal asking whether to set up GitGo's key for Verified commits">
+
+This computer can already talk to GitHub, because someone set that up before.
+
+- **Type `y`** if you want a green **Verified** label next to your work on GitHub. You'll then get a code, so continue from [Step 2](#step-2-find-your-code). Your old setup is not touched.
+- **Type `n`** if you don't care about that. Everything keeps working like before.
+
+**Not sure? Type `y`.**
+
+### "Your 'origin' uses HTTPS. Switch it to SSH?"
+
+The project folder you're in is set to connect to GitHub the old way, which doesn't use your new login.
+
+**Type `y`.** GitGo fixes it for you.
+
+### "SSH key ... already exists. Overwrite it?"
+
+You tried to log in on this computer before, and GitGo still has the key from that time.
+
+- **If logging in isn't working and you want to start fresh, type `y`.** This only replaces GitGo's own key.
+- **If you're not sure why you're seeing this, type `n`** and check that your internet is working first. Then try again.
+
+---
+
+## Something went wrong
+
+Find the thing that looks like your screen.
+
+### It says "The code expired" or "Login was canceled on GitHub"
+
+<img src="../assets/guides/login/browser-code-expired.png" alt="Terminal saying the code expired and asking for an email">
+
+The code only works for about 15 minutes, or you clicked Cancel on GitHub. Nothing is broken.
+
+GitGo will start asking for your email, to log you in the long way. **You don't have to do that.** Get a new code instead:
+
+1. Press `Ctrl` + `C` to stop.
+2. Type `gitgo user login` and press `Enter`.
+3. Follow the [6 steps](#log-in-6-steps) again.
+
+### It didn't give me a code at all. It asked for my email
+
+GitGo couldn't use the quick way. This usually means your internet is off.
+
+1. Check that your internet works (try opening any website).
+2. Press `Ctrl` + `C`, then run `gitgo user login` again.
+3. Still asking for your email? Use [the long way](#the-long-way-only-if-you-dont-get-a-code). It works too.
+
+### It says "Login failed"
+
+<img src="../assets/guides/login/login-failed.png" alt="Terminal saying Login failed, GitHub did not accept the SSH key">
+
+GitHub doesn't recognize this computer yet. Read the line that starts with **Reason:** and find it here:
+
+| It says | Do this |
+|---|---|
+| `Permission denied` | The key wasn't added to GitHub, or only part of it was pasted. Go back to [Long way, step 3](#long-way-step-3-add-the-key-to-github-the-first-time) and add it again. |
+| `Connection timed out` or `Connection refused` | Your wifi is probably blocking it. This is common at school or work. Try your phone's hotspot, or follow [this fix](troubleshooting.md#port-22-blocked-by-your-network). |
+| `DNS lookup failed` or `No response` | Your internet is off or very weak. Connect, then try again. |
+| `Could not start SSH` | A small program called OpenSSH is missing from your computer. Search the web for "install OpenSSH" plus the name of your system, install it, then try again. |
+
+### My problem isn't here
+
+Look in the [Troubleshooting page](troubleshooting.md), or [ask us](https://github.com/Huerte/GitGo/issues). Copy everything your terminal says into your message. It helps a lot.
+
+---
+
+## The long way (only if you don't get a code)
+
+> [!NOTE]
+> **Did the 6 steps above work? Then stop reading. You don't need this part.**
+
+Here, you add the key to GitHub yourself. A "key" is just one long line of text that tells GitHub "this computer belongs to me". You'll paste it into GitHub **twice**.
+
+### Long way, step 1: Type your email
+
+GitGo asks for your email. Type the email you use for GitHub, then press `Enter`.
+
+<img src="../assets/guides/login/manual-1-email.png" alt="Terminal asking for your GitHub email">
+
+### Long way, step 2: Press Enter to open GitHub
+
+GitGo makes your key and copies it for you. Press `Enter`, and GitHub opens in your browser.
+
+<img src="../assets/guides/login/manual-2-key-copied.png" alt="Terminal saying the key was copied to your clipboard">
+
+**It didn't say "copied"?** Then copy it yourself: highlight the whole line that starts with `ssh-ed25519` and ends with your email. Copy it with your mouse (right-click, then Copy). Don't use `Ctrl` + `C`.
+
+### Long way, step 3: Add the key to GitHub (the first time)
+
+GitHub shows a form. Fill it in like this:
+
+1. **Title:** type any name for this computer, like `My Laptop`
+2. **Key type:** choose **Authentication Key**
+3. **Key:** click in the big box and paste (`Ctrl` + `V`, or `Command` + `V` on a Mac)
+4. Click the green **Add SSH key** button
+
+<img src="../assets/guides/login/step-4-auth-key-form.png" alt="GitHub form filled in with Key type set to Authentication Key">
+
+This first one lets you send and download your work.
+
+### Long way, step 4: Add the key to GitHub (the second time)
+
+Click the green **New SSH key** button. You get the same form again. Fill it in the same way, with **one difference**:
+
+1. **Title:** `My Laptop` again is fine
+2. **Key type:** choose **Signing Key** ← this is the difference
+3. **Key:** paste the same key again
+4. Click the green **Add SSH key** button
+
+<img src="../assets/guides/login/step-5-signing-key-form.png" alt="GitHub form filled in with Key type set to Signing Key">
+
+This second one gives your work the green **Verified** label.
+
+### Long way, step 5: Check that you have two
+
+Your GitHub page should now show your key **two times**: once under *Authentication keys* and once under *Signing keys*. That's correct. It's not a mistake.
+
+<img src="../assets/guides/login/step-5-both-keys-visible.png" alt="GitHub page listing the same key under Authentication keys and under Signing keys">
+
+Only see one? Do the missing one again.
+
+### Long way, step 6: Go back to the terminal and press Enter
+
+GitGo has been waiting for you. Press `Enter`.
+
+<img src="../assets/guides/login/manual-3-press-enter.png" alt="Terminal asking you to press Enter to verify the connection">
+
+### Long way, step 7: Look for "Logged in."
+
+Green box? **You're done.**
+
+<img src="../assets/guides/login/manual-4-done.png" alt="Terminal showing a green box that says Logged in">
+
+No green box? Go to [It says "Login failed"](#it-says-login-failed).
+
+---
+
+## How to log out
+
+Do this if you're giving the computer to someone else, or it isn't yours.
+
+**1.** Type this and press `Enter`:
 
 ```bash
 gitgo user logout
-gitgo user login
 ```
 
-**Not connected at all:**
-GitGo shows `✖ Not connected to GitHub.` followed by `Initiating login sequence...` and moves on to Step 2.
+**2.** GitGo asks `Remove this SSH key?` Type `y` and press `Enter`.
 
----
+**3.** GitGo asks if it should also clear your name and email.
+- Giving the computer away? Type `y`.
+- Keeping the computer? Type `n`.
 
-### Step 2: Type your GitHub email
+<img src="../assets/guides/login/logout.png" alt="Terminal showing the logout questions and the message User successfully logged out">
 
-GitGo asks for your GitHub email address.
-
-```
-Enter your email for GitHub:
-```
-
-<img src="../assets/guides/login/step-2-email-prompt.png" alt="Email prompt" height="170">
-
-Type the email you used when you signed up on GitHub, then press Enter. GitGo validates the format before moving on. If it doesn't look like a valid email, it will ask again.
-
----
-
-### Step 3: Copy the key that appears
-
-After generating your SSH key, GitGo prints:
-
-<img src="../assets/guides/login/step-3-key-output.png" alt="SSH key output" height="250">
-
-Select and copy the entire line starting with `ssh-ed25519`. Include the email at the end. That single line is your complete public key.
-
-> **Note:** If you see a warning about the SSH agent not running, you can ignore it for now and continue. The login flow will still complete. See [Troubleshooting](#troubleshooting) if the final verification step fails.
-
----
-
-### Step 4: Press Enter to open GitHub
-
-GitGo tells you to add the key twice, and waits for you to press Enter:
-
-```
-Copy the key above, then add it TWICE on GitHub:
-  1. Authentication Key  (for pushing and pulling)
-  2. Signing Key         (for Verified commits)
-Same key text for both entries.
-
-Once you've copied the key, press Enter to open GitHub...
-```
-
-GitGo opens the GitHub SSH key form directly in your browser. If the browser does not open automatically, a fallback URL will be printed in the terminal for you to visit manually.
-
----
-
-### Step 5: Add the key on GitHub (Authentication)
-
-Fill in the form like this:
-
-| Field | What to put |
-|-------|-------------|
-| **Title** | *(Optional)* A short label for this computer. For example: `My Laptop` |
-| **Key type** | Choose **Authentication Key** |
-| **Key** | Paste the key you copied in Step 3 |
-
-Then click **Add SSH key**.
-
-<img src="../assets/guides/login/step-4-auth-key-form.png" alt="Authentication key form filled" height="380">
-> *Make sure Key type is set to Authentication Key before clicking Add SSH key.*
-
----
-
-### Step 6: Add the same key again (Signing)
-
-Click **New SSH key** on the GitHub SSH settings page again.
-
-> This is a second, separate entry. You are adding the **same key text** one more time, but with a different type.
-
-| Field | What to put |
-|-------|-------------|
-| **Title** | *(Optional)* Same label with a note. For example: `My Laptop (Signing)` |
-| **Key type** | Choose **Signing Key** |
-| **Key** | Paste the same key text again |
-
-Then click **Add SSH key**.
-
-<img src="../assets/guides/login/step-5-signing-key-form.png" alt="Signing key form filled" height="380">
-> *Key type is Signing Key this time. Same key text, different purpose.*
-
-When both are added, your GitHub SSH keys list will show two entries with the same fingerprint. That is expected.
-
-<img src="../assets/guides/login/step-5-both-keys-visible.png" alt="Both keys added on GitHub" height="380">
-
----
-
-### Step 7: Return to the terminal and press Enter
-
-Switch back to your terminal. GitGo is waiting with this prompt:
-<img src="../assets/guides/login/step-6-enter-waiting.png" alt="Terminal waiting for Enter" height="170">
-
-Once both keys are added on GitHub, press **Enter**.
-
----
-
-### Step 8: Done
-
-GitGo tests the SSH connection. If everything is correct, you will see:
-
-<img src="../assets/guides/login/step-7-success.png" alt="Login success message" height="170">
-
-GitGo then sets up your Git identity (name and email) using your GitHub account details. You are ready to use `gitgo link`, `gitgo push`, and all other commands.
-
----
-
-## Troubleshooting
-
-If you see `Login Failed. The SSH key may not have been added to GitHub correctly.`, check these things in order:
-
-**Did you add both keys?**
-Go to [github.com/settings/keys](https://github.com/settings/keys) and check. You should see two entries with the same fingerprint: one Authentication and one Signing. If one is missing, add it again using Steps 5 or 6 above.
-
-**Did you paste the full key?**
-The key must start with `ssh-ed25519` and end with your email. If you accidentally missed part of it, delete the entry on GitHub and add it again with the correct, complete text.
-
-**Is the SSH agent running?**
-GitGo tries to start the SSH agent automatically. If it fails, start it manually:
-
-- **Windows**: Open PowerShell as Administrator and run:
-  ```powershell
-  Set-Service ssh-agent -StartupType Automatic
-  Start-Service ssh-agent
-  ```
-  Then run `gitgo user login` again.
-
-- **Linux and macOS**: Run this in your terminal:
-  ```bash
-  eval $(ssh-agent) && ssh-add
-  ```
-  Then run `gitgo user login` again.
-
-**Is your network blocking SSH?**
-Some office or school networks block SSH connections. Try a different network, like your phone's hotspot. To test the connection manually:
-
-```bash
-ssh -T git@github.com
-```
-
-A working connection responds with: `Hi username! You've successfully authenticated...`
-
----
-
-For other common errors like `gitgo command not found`, Python version issues, port 22 timeouts, or Windows Credential Manager conflicts, see the [Troubleshooting Guide](troubleshooting.md).
-
-## Commit Signing Sanitization
-
-If you have global Git commit signing enabled (`commit.gpgsign` is `true`) but no active GPG configuration, commits can fail silently.
-
-GitGo inspects your Git config during login and before every commit. If it detects that GPG signing is on without a configured SSH signing key format, it disables the conflicting global GPG settings by unsetting `gpg.program`. Your commit flow stays uninterrupted.
-
----
-
-## Logging Out
-
-To remove your SSH keys and Git identity from this computer:
-
-```bash
-gitgo user logout
-```
+**4.** One last thing: the key is still listed on your GitHub account. Go to [github.com/settings/keys](https://github.com/settings/keys) and click **Delete** next to it (there are two, delete both).
 
 ---
 
 *Back to [README](../README.md) | [Troubleshooting](troubleshooting.md)*
 
+---
 
-## For maintainers: enabling browser login
+<details>
+<summary>Technical details (for developers and maintainers)</summary>
 
-Browser login uses GitHub's OAuth device flow, which needs a GitHub OAuth App:
+<br>
+
+**What `gitgo user login` does**
+
+- Uses GitHub's OAuth device flow. The scopes are `admin:public_key`, `write:ssh_signing_key`, `read:user`, and `user:email`. The access token is used during login and is not saved.
+- Creates its own key at `~/.ssh/gitgo_ed25519` and never replaces `~/.ssh/id_ed25519`. A key made by an older GitGo under the old name is copied to the new name, and the original is left in place.
+- Points `github.com` at that key through a marked block in `~/.ssh/config`.
+- Falls back to the manual steps if the device flow can't start or finish, or if there is no interactive terminal.
+- If global `commit.gpgsign` is on but no usable signing key is configured, GitGo sets `commit.gpgsign=false` for the current repository so commits don't fail.
+- `gitgo user logout` renames the key to a timestamped backup and removes the block from `~/.ssh/config`.
+
+**Using your own OAuth App**
 
 1. GitHub > Settings > Developer settings > OAuth Apps > New OAuth App.
 2. Name it `GitGo`. The homepage URL can be the repository. The callback URL is required by the form but unused by the device flow, so any valid URL works.
@@ -282,3 +336,5 @@ Browser login uses GitHub's OAuth device flow, which needs a GitHub OAuth App:
 4. Copy the **Client ID** (it is public, not a secret; do not generate or commit a client secret) into `DEFAULT_CLIENT_ID` in `src/pygitgo/auth/device_flow.py`.
 
 To try it before releasing, set `GITGO_GITHUB_CLIENT_ID` in your environment instead.
+
+</details>
