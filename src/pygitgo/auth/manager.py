@@ -115,7 +115,7 @@ def login():
         info("GitGo can add its own key next to it (yours is not touched) to get Verified commits.", required=True)
         if not confirm("Set up GitGo's key for Verified commits? (y/n): "):
             info("Skipped. Run 'gitgo user login' any time to add it.", required=True)
-            return True
+            return None  # not a failure, but no key was registered, so no success banner
     else:
         info("Initiating login sequence...", required=True)
 

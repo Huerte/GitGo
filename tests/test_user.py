@@ -41,6 +41,20 @@ def test_user_operation_login(mocker):
     fake_login.assert_called_once()
 
 
+def test_user_operation_login_skipped_shows_no_banner(mocker):
+    mocker.patch('pygitgo.auth.account.sanitize_signing_config')
+    mocker.patch('pygitgo.auth.manager.ssh_utils.check_connection', return_value=True)
+    key = mocker.patch('pygitgo.auth.manager.ssh_utils.get_ssh_key_path')
+    key.return_value.exists.return_value = False
+    mocker.patch('pygitgo.auth.manager.info')
+    mocker.patch('pygitgo.auth.manager.confirm', return_value=False)
+    fake_banner = mocker.patch('pygitgo.commands.user.banner')
+
+    user_operation(Namespace(action='login'))
+
+    fake_banner.assert_not_called()
+
+
 def test_user_operation_logout(mocker):
     fake_logout = mocker.patch('pygitgo.commands.user.logout')
     args = Namespace(action='logout')

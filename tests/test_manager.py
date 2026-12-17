@@ -43,7 +43,7 @@ def test_login_unmanaged_key_declined_leaves_everything_alone(mocker):
     mocker.patch("pygitgo.auth.manager.confirm", return_value=False)
     gen = mocker.patch("pygitgo.auth.manager.ssh_utils.generate_ssh_key")
 
-    assert login() is True
+    assert login() is None
     fake_check.assert_called_once_with(ok_text="GitHub connection verified.", fail_text="Not connected to GitHub.")
     gen.assert_not_called()
 
