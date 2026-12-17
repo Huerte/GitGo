@@ -10,6 +10,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 - The background update check no longer runs without a terminal, and GitGo waits briefly for it to finish on exit, fixing an intermittent segfault on macOS.
+- `gitgo user login` no longer says "Logged in. Your SSH key is registered on GitHub." after you decline to add GitGo's key.
+- `gitgo config set default-branch` is no longer ignored when Git's `init.defaultBranch` is set. GitGo's setting is checked first, then Git's, then `main`.
 
 ---
 
