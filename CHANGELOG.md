@@ -8,6 +8,12 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A download site at https://huerte.github.io/GitGo/, built from the latest release by `scripts/build_site.py` and published by the new Website workflow. It picks the right download for your system and lists every file with its size and SHA-256.
+- The site shows PyPI downloads (from pypistats.org), GitHub release downloads and stars, and lists `pipx install pygitgo` and `pip install pygitgo` next to the other ways to install. The numbers refresh every day.
+- A new section in the troubleshooting guide for people who downloaded `gitgo.exe` and need to add it to their Path.
+
 ### Fixed
 - The background update check no longer runs without a terminal, and GitGo waits briefly for it to finish on exit, fixing an intermittent segfault on macOS.
 - `gitgo user login` no longer says "Logged in. Your SSH key is registered on GitHub." after you decline to add GitGo's key.

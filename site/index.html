@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitGo: one command for the Git routines you repeat every day</title>
+<meta name="description" content="GitGo turns the Git routines you repeat every day into one command each. Free and open source for Windows, macOS, Linux and Termux.">
+<meta name="theme-color" content="#0a0b0d">
+<meta property="og:title" content="GitGo">
+<meta property="og:description" content="Stop typing the same five Git commands. Run one instead.">
+<meta property="og:image" content="{{SITE_URL}}media/banner.png">
+<meta property="og:url" content="{{SITE_URL}}">
+<link rel="canonical" href="{{SITE_URL}}">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="#" aria-label="GitGo home">
+      <img src="bolt.png" alt="" width="30" height="21">
+      <span>GitGo</span>
+    </a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#whats-new">What's new</a>
+      <a href="#docs">Docs</a>
+      <a href="{{REPO_URL}}">GitHub</a>
+    </nav>
+    <a class="btn btn-light btn-sm" href="#download">Download</a>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- Hero ------------------------------------------------------------------>
+<section class="hero">
+  <div class="wrap hero-grid">
+   <div class="hero-copy">
+    <a class="release-pill" href="#whats-new">
+      <span class="tag">New</span>
+      <span>GitGo {{VERSION}}: status, undo, doctor and Tab completion</span>
+      <span aria-hidden="true">&rarr;</span>
+    </a>
+
+    <h1>Stop typing the same five Git commands. <span>Run one instead.</span></h1>
+
+    <p class="lede">GitGo turns the Git routines you repeat every day into one command each.
+      It works with any Git host, asks before it does anything destructive, and tells you what to run next.</p>
+
+    <div class="cta">
+      <a class="btn btn-light btn-lg" id="hero-btn" href="{{WIN_URL}}" data-download-win>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" /></svg>
+        <span id="hero-btn-text">Download for Windows</span>
+      </a>
+      <div class="cta-side">
+        <span id="hero-meta">{{WIN_NAME}} &middot; 64-bit &middot; {{WIN_SIZE}}</span>
+        <a href="#download" id="hero-other">Other platforms and versions</a>
+      </div>
+    </div>
+
+    <div class="chip" id="hero-chip">
+      <span class="prompt" aria-hidden="true">&gt;</span>
+      <code id="hero-cmd">winget install Huerte.GitGo</code>
+      <button class="copy" type="button" data-copy-from="hero-cmd">Copy</button>
+    </div>
+   </div>
+
+   <div class="showcase">
+    <div class="window">
+      <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>gitgo</span></div>
+      <img src="media/demo.gif" alt="A terminal running gitgo new, gitgo push and gitgo undo" width="1453" height="822">
+    </div>
+   </div>
+  </div>
+</section>
+
+{{STATS}}
+
+<!-- Before / after ------------------------------------------------------>
+<section class="band">
+  <div class="wrap compare">
+    <div class="compare-head">
+      <p class="kicker">Why GitGo</p>
+      <h2>Seven commands to start a project. Or one.</h2>
+      <p>Create the folder, the repository, the README, the <code>.gitignore</code>, the first commit
+        and the GitHub repo, then push. GitGo does all of it, and you can read every Git command it ran with <code>--show-git</code>.</p>
+    </div>
+    <div class="compare-cols">
+      <figure class="code before">
+        <figcaption>Instead of this</figcaption>
+<pre><code>mkdir my-app &amp;&amp; cd my-app
+git init -b main
+echo "# my-app" &gt; README.md
+curl -o .gitignore https://raw.githubusercontent.com/github/gitignore/main/Python.gitignore
+git add -A
+git commit -m "Initial commit"
+gh repo create my-app --public --source=. --remote=origin --push</code></pre>
+      </figure>
+      <figure class="code after">
+        <figcaption>Run this</figcaption>
+<pre><code><span class="c-acc">gitgo</span> new my-app python</code></pre>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- Features ------------------------------------------------------------>
+<section id="features" class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="kicker">Features</p>
+      <h2>Made for the parts of Git that go wrong.</h2>
+      <p>Each command says what it did and what to run next. Anything that deletes or rewrites work asks first, in red.</p>
+    </div>
+
+    <article class="feature">
+      <div class="feature-text">
+        <code class="cmd">gitgo status</code>
+        <h3>See where you are</h3>
+        <p>Your branch, what you changed, whether you are ahead or behind, any paused merge or rebase,
+          and the one command to run next. It changes nothing, so run it as often as you like.</p>
+        <a class="more" href="{{REPO_URL}}/blob/main/docs/features.md#see-where-you-are">How status works</a>
+      </div>
+      <div class="shot"><img src="media/screenshots/status.png" alt="gitgo status listing a modified and an untracked file, then suggesting gitgo push" width="1043" height="310" loading="lazy"></div>
+    </article>
+
+    <article class="feature flip">
+      <div class="feature-text">
+        <code class="cmd">gitgo push "what I changed"</code>
+        <h3>Add, commit and push at once</h3>
+        <p>The one you will use most. It stages your files, commits them with your message and sends them
+          to the remote your branch tracks. Add <code>-s</code> to pick which files go.</p>
+        <a class="more" href="{{REPO_URL}}/blob/main/docs/features.md#commit-and-push">How push works</a>
+      </div>
+      <div class="shot"><img src="media/screenshots/push.png" alt="gitgo push staging, committing and pushing two files" width="1043" height="412" loading="lazy"></div>
+    </article>
+
+    <article class="feature">
+      <div class="feature-text">
+        <code class="cmd">gitgo undo</code>
+        <h3>Undo the last thing GitGo did</h3>
+        <p><code>gitgo history</code> lists what GitGo did in this repository. <code>gitgo undo</code> reverses the last
+          push, pull, jump or link when that is safe, and asks before it removes anything.</p>
+        <a class="more" href="{{REPO_URL}}/blob/main/docs/features.md#undo-a-mistake">How undo works</a>
+      </div>
+      <div class="shot"><img src="media/screenshots/history.png" alt="gitgo history and gitgo undo asking for confirmation before removing a push" width="1043" height="412" loading="lazy"></div>
+    </article>
+
+    <article class="feature flip">
+      <div class="feature-text">
+        <code class="cmd">gitgo push</code>
+        <h3>Stops you from pushing secrets</h3>
+        <p>If a file that looks like a password or a private key is about to go up, <code>gitgo push</code> stops
+          and asks what to do. Type one letter to leave it off GitHub and send the rest, send it anyway, or stop.</p>
+        <a class="more" href="{{REPO_URL}}/blob/main/docs/features.md#keep-secrets-out">How the secret check works</a>
+      </div>
+      <div class="shot"><img src="media/screenshots/secret-guard.png" alt="gitgo push stopping because a .env file is about to be committed" width="1043" height="412" loading="lazy"></div>
+    </article>
+
+    <article class="feature">
+      <div class="feature-text">
+        <code class="cmd">gitgo resolve</code>
+        <h3>Tells you what to do on a conflict</h3>
+        <p>When you and someone else changed the same line, GitGo lists the files and the steps to fix them.
+          <code>gitgo resolve</code> finishes the merge; <code>gitgo resolve --abort</code> puts everything back.</p>
+        <a class="more" href="{{REPO_URL}}/blob/main/docs/features.md#fix-a-merge-conflict">How to fix a conflict</a>
+      </div>
+      <div class="shot"><img src="media/screenshots/conflict.png" alt="gitgo pull hitting a merge conflict and listing the steps to fix or cancel it" width="1043" height="412" loading="lazy"></div>
+    </article>
+
+    <div class="grid">
+      <a class="card" href="{{REPO_URL}}/blob/main/docs/features.md#switch-branches">
+        <img src="media/screenshots/jump.png" alt="gitgo jump moving to another branch with unfinished changes" width="1043" height="259" loading="lazy">
+        <h4>Switch branches</h4>
+        <p><code>gitgo jump</code> takes your unfinished changes with you. With no name, it opens a list to pick from.</p>
+      </a>
+      <a class="card" href="{{REPO_URL}}/blob/main/docs/features.md#save-work-for-later">
+        <img src="media/screenshots/state.png" alt="gitgo state list showing saved work" width="1043" height="293" loading="lazy">
+        <h4>Save work for later</h4>
+        <p><code>gitgo state save</code> parks half-done work under a name you will recognise next week.</p>
+      </a>
+      <a class="card" href="{{REPO_URL}}/blob/main/docs/features.md#find-problems">
+        <img src="media/screenshots/doctor.png" alt="gitgo doctor listing setup problems and how to fix each" width="1043" height="395" loading="lazy">
+        <h4>Find problems</h4>
+        <p><code>gitgo doctor</code> checks your Git setup and this repository, and prints how to fix each problem.</p>
+      </a>
+      <a class="card" href="{{REPO_URL}}/blob/main/docs/features.md#preview-first">
+        <img src="media/screenshots/dry-run.png" alt="gitgo push --dry-run listing what it would do" width="1043" height="310" loading="lazy">
+        <h4>Preview first</h4>
+        <p>Add <code>--dry-run</code> to <code>push</code>, <code>pull</code>, <code>sync</code> or <code>jump</code> to see what would happen.</p>
+      </a>
+      <a class="card" href="{{REPO_URL}}/blob/main/docs/features.md#read-the-history">
+        <img src="media/screenshots/log-graph.png" alt="gitgo log --graph drawing branches and merges" width="1043" height="395" loading="lazy">
+        <h4>Read the history</h4>
+        <p><code>gitgo log --graph</code> draws your branches and merges in plain colours.</p>
+      </a>
+      <a class="card card-text" href="{{REPO_URL}}/blob/main/docs/commands.md">
+        <pre><code><span class="dim"># PowerShell, in $PROFILE</span>
+gitgo completion powershell | Out-String | Invoke-Expression
+
+<span class="dim"># Bash or Zsh</span>
+eval "$(gitgo completion bash)"</code></pre>
+        <h4>Tab completion</h4>
+        <p>Type <code>gitgo ju</code>, press Tab, get <code>gitgo jump</code>. Works for flags and branch names too.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- What's new ---------------------------------------------------------->
+<section id="whats-new" class="section band">
+  <div class="wrap news">
+    <div class="news-head">
+      <p class="kicker">What's new</p>
+      <h2>GitGo {{VERSION}}</h2>
+      <p class="dim"><time datetime="{{RELEASE_DATE_ISO}}">{{RELEASE_DATE}}</time></p>
+      <p class="links">
+        <a href="{{RELEASE_URL}}">Release notes</a>
+        <a href="{{REPO_URL}}/blob/main/CHANGELOG.md">Full changelog</a>
+      </p>
+    </div>
+    <div class="news-body prose">
+      {{RELEASE_NOTES}}
+    </div>
+  </div>
+</section>
+
+<!-- Download ------------------------------------------------------------>
+<section id="download" class="section">
+  <div class="wrap">
+    <div class="section-head center">
+      <p class="kicker">Download</p>
+      <h2>Get GitGo</h2>
+      <p>Version {{VERSION}}, free and open source under GPLv3. You also need Git 2.22 or newer.</p>
+    </div>
+
+    <div class="dl">
+      <div class="tabs" role="tablist" aria-label="Operating system">
+        <button role="tab" id="tab-windows" aria-controls="panel-windows" aria-selected="true">Windows</button>
+        <button role="tab" id="tab-macos" aria-controls="panel-macos" aria-selected="false" tabindex="-1">macOS</button>
+        <button role="tab" id="tab-linux" aria-controls="panel-linux" aria-selected="false" tabindex="-1">Linux</button>
+        <button role="tab" id="tab-termux" aria-controls="panel-termux" aria-selected="false" tabindex="-1">Termux</button>
+      </div>
+
+      <!-- Windows -->
+      <div class="panel" role="tabpanel" id="panel-windows" aria-labelledby="tab-windows">
+        <div class="panel-main">
+          <h3>GitGo for Windows</h3>
+          <p>One program, nothing to install, no Python needed.</p>
+          <a class="btn btn-light btn-lg" href="{{WIN_URL}}" data-download-win>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" /></svg>
+            Download {{WIN_NAME}}
+          </a>
+          <p class="fine">64-bit &middot; {{WIN_SIZE}} &middot; Windows 10 or 11</p>
+
+          <div class="after" id="after-win" hidden>
+            <p class="after-title">Your download has started. Next:</p>
+            <ol>
+              <li>Move <code>gitgo.exe</code> to a folder of its own, such as <code>C:\Tools\GitGo</code>.</li>
+              <li>Add that folder to your <strong>Path</strong>: press <kbd>Windows</kbd>, type <em>environment variables</em>, open <strong>Edit environment variables for your account</strong>, then <strong>Path</strong> &rarr; <strong>Edit</strong> &rarr; <strong>New</strong>.</li>
+              <li>Open a new terminal and type <code>gitgo -r</code>. <a href="{{REPO_URL}}/blob/main/docs/troubleshooting.md#4-if-you-downloaded-gitgoexe">Not working?</a></li>
+            </ol>
+            <p class="fine">Windows may say it protected your PC because the program is new. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. Rather skip all this? Use winget below.</p>
+          </div>
+        </div>
+        <div class="panel-alt">
+          <div class="alt">
+            <h4>With winget <span class="badge">Recommended</span></h4>
+            <p>Puts GitGo on your Path and keeps it updated with <code>winget upgrade Huerte.GitGo</code>.</p>
+            <div class="cmdline"><code id="cmd-winget">winget install Huerte.GitGo</code><button class="copy" type="button" data-copy-from="cmd-winget">Copy</button></div>
+          </div>
+          <div class="alt">
+            <h4>With the install script</h4>
+            <p>Needs Python 3.8 or newer. Run it in PowerShell.</p>
+            <div class="cmdline"><code id="cmd-ps1">irm {{RAW_URL}}/install.ps1 | iex</code><button class="copy" type="button" data-copy-from="cmd-ps1">Copy</button></div>
+          </div>
+          <div class="alt">
+            <h4>From PyPI</h4>
+            <p>Published as <a href="{{PYPI_URL}}">pygitgo</a>. Needs Python 3.8 or newer.</p>
+            <div class="cmdline"><code id="cmd-pip-win">pipx install pygitgo</code><button class="copy" type="button" data-copy-from="cmd-pip-win">Copy</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- macOS -->
+      <div class="panel" role="tabpanel" id="panel-macos" aria-labelledby="tab-macos" hidden>
+        <div class="panel-main">
+          <h3>GitGo for macOS</h3>
+          <p>Paste this in Terminal. It installs GitGo in its own folder, <code>~/.gitgo</code>, so it never touches your system Python.</p>
+          <div class="cmdline big"><code id="cmd-mac">curl -sSL {{RAW_URL}}/install.sh | bash</code><button class="copy" type="button" data-copy-from="cmd-mac">Copy</button></div>
+          <p class="fine">Needs Python 3.8 or newer. Run the same line again to update.</p>
+          {{MAC_NATIVE}}
+        </div>
+        <div class="panel-alt">
+          <div class="alt">
+            <h4>With pipx</h4>
+            <p>If you already use pipx. GitGo is on <a href="{{PYPI_URL}}">PyPI</a> as <code>pygitgo</code>.</p>
+            <div class="cmdline"><code id="cmd-pipx-mac">pipx install pygitgo</code><button class="copy" type="button" data-copy-from="cmd-pipx-mac">Copy</button></div>
+          </div>
+          <div class="alt">
+            <h4>No Python yet?</h4>
+            <p>Get it from <a href="https://www.python.org/downloads/">python.org</a>, or run <code>brew install python</code> if you use Homebrew.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Linux -->
+      <div class="panel" role="tabpanel" id="panel-linux" aria-labelledby="tab-linux" hidden>
+        <div class="panel-main">
+          <h3>GitGo for Linux</h3>
+          <p>Paste this in a terminal. It installs GitGo in <code>~/.gitgo</code> and links it into <code>~/.local/bin</code>.</p>
+          <div class="cmdline big"><code id="cmd-linux">curl -sSL {{RAW_URL}}/install.sh | bash</code><button class="copy" type="button" data-copy-from="cmd-linux">Copy</button></div>
+          <p class="fine">Needs Python 3.8 or newer. On Ubuntu and Debian, run <code>sudo apt install python3-venv</code> first.</p>
+          {{LINUX_NATIVE}}
+        </div>
+        <div class="panel-alt">
+          <div class="alt">
+            <h4>With pipx</h4>
+            <p>If you already use pipx. GitGo is on <a href="{{PYPI_URL}}">PyPI</a> as <code>pygitgo</code>.</p>
+            <div class="cmdline"><code id="cmd-pipx-linux">pipx install pygitgo</code><button class="copy" type="button" data-copy-from="cmd-pipx-linux">Copy</button></div>
+          </div>
+          <div class="alt">
+            <h4>From source</h4>
+            <p>To change the code or run the tests.</p>
+            <div class="cmdline"><code id="cmd-src">git clone {{REPO_URL}}.git &amp;&amp; pip install -e GitGo</code><button class="copy" type="button" data-copy-from="cmd-src">Copy</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Termux -->
+      <div class="panel" role="tabpanel" id="panel-termux" aria-labelledby="tab-termux" hidden>
+        <div class="panel-main">
+          <h3>GitGo on Android, with Termux</h3>
+          <p>Install Python and Git from Termux first, then run the install script.</p>
+          <div class="cmdline big"><code id="cmd-termux">pkg install python git &amp;&amp; curl -sSL {{RAW_URL}}/install.sh | bash</code><button class="copy" type="button" data-copy-from="cmd-termux">Copy</button></div>
+          <p class="fine">GitGo goes into Termux's own <code>bin</code> folder, so it works right away.</p>
+        </div>
+        <div class="panel-alt">
+          <div class="alt">
+            <h4>Get Termux</h4>
+            <p>Use the <a href="https://f-droid.org/packages/com.termux/">F-Droid build</a>. The Play Store one is out of date.</p>
+          </div>
+          <div class="alt">
+            <h4>With pip</h4>
+            <p>Straight from <a href="{{PYPI_URL}}">PyPI</a>, if you would rather not run a script.</p>
+            <div class="cmdline"><code id="cmd-pip-termux">pip install pygitgo</code><button class="copy" type="button" data-copy-from="cmd-pip-termux">Copy</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="files">
+      <div class="files-head">
+        <h3>All files for {{TAG}}</h3>
+        <a href="{{REPO_URL}}/releases">Older versions</a>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>File</th><th>Type</th><th>Platform</th><th class="num">Size</th><th>SHA-256</th></tr></thead>
+          <tbody>
+            {{FILES_ROWS}}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- First steps --------------------------------------------------------->
+<section class="section band">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="kicker">First steps</p>
+      <h2>Installed? Three commands and you're working.</h2>
+    </div>
+    <ol class="steps">
+      <li>
+        <span class="n">1</span>
+        <h4>Log in, once per computer</h4>
+        <pre><code>gitgo user login</code></pre>
+        <p>GitGo shows a code. Paste it on the GitHub page that opens and click <strong>Authorize</strong>.
+          <a href="{{REPO_URL}}/blob/main/docs/login-guide.md">Login guide, with pictures</a></p>
+      </li>
+      <li>
+        <span class="n">2</span>
+        <h4>Get a project</h4>
+        <pre><code>gitgo clone owner/repo</code></pre>
+        <p>Or start a new one with <code>gitgo new my-app python</code>.</p>
+      </li>
+      <li>
+        <span class="n">3</span>
+        <h4>Send your work</h4>
+        <pre><code>gitgo push "what I changed"</code></pre>
+        <p>Changed your mind? <code>gitgo undo</code>.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- Docs ---------------------------------------------------------------->
+<section id="docs" class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="kicker">Docs</p>
+      <h2>Read more</h2>
+    </div>
+    <div class="docs">
+      <a href="{{REPO_URL}}/blob/main/docs/features.md"><h4>Feature tour</h4><p>Each feature in a few lines, with a screenshot.</p></a>
+      <a href="{{REPO_URL}}/blob/main/docs/commands.md"><h4>Command reference</h4><p>Every command, flag and setting.</p></a>
+      <a href="{{REPO_URL}}/blob/main/docs/login-guide.md"><h4>Login guide</h4><p>Connect your GitHub account, step by step.</p></a>
+      <a href="{{REPO_URL}}/blob/main/docs/troubleshooting.md"><h4>Troubleshooting</h4><p>Common errors and how to fix them.</p></a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <a class="brand" href="#"><img src="bolt.png" alt="" width="30" height="21"><span>GitGo</span></a>
+      <p>Free and open source under GPLv3.<br>Made by <a href="https://github.com/Huerte">Huerte</a> and <a href="{{REPO_URL}}/graphs/contributors">contributors</a>.</p>
+    </div>
+    <div>
+      <h5>Help</h5>
+      <a href="{{REPO_URL}}/issues/new?template=bug_report.md">Report a bug</a>
+      <a href="{{REPO_URL}}/issues/new?template=feature_request.md">Suggest a feature</a>
+      <a href="{{REPO_URL}}/issues/new?template=question.md">Ask a question</a>
+      <a href="{{REPO_URL}}/blob/main/SECURITY.md">Report a security problem</a>
+    </div>
+    <div>
+      <h5>Project</h5>
+      <a href="{{REPO_URL}}">Source code</a>
+      <a href="{{REPO_URL}}/releases">Releases</a>
+      <a href="{{PYPI_URL}}">PyPI package</a>
+      <a href="{{REPO_URL}}/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="{{REPO_URL}}/blob/main/CONTRIBUTING.md">Contributing</a>
+    </div>
+    <div>
+      <h5>Support GitGo</h5>
+      <a href="{{REPO_URL}}/stargazers">Star on GitHub</a>
+      <a href="https://github.com/sponsors/Huerte">Sponsor on GitHub</a>
+      <a href="https://ko-fi.com/huerte">Buy a coffee on Ko-fi</a>
+    </div>
+  </div>
+  <div class="wrap foot-legal">
+    <span>&copy; {{BUILD_YEAR}} GitGo</span>
+    <a href="{{REPO_URL}}/blob/main/PRIVACY.md">Privacy</a>
+    <a href="{{REPO_URL}}/blob/main/TERMS.md">Terms</a>
+    <a href="{{REPO_URL}}/blob/main/LICENSE">License</a>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js" defer></script>
+</body>
+</html>

@@ -27,3 +27,6 @@ Thumbs.db
 todo/
 .coverage
 coverage.xml
+
+# Built download site
+_site/

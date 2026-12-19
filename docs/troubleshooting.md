@@ -96,6 +96,8 @@ A terminal that was already open when you installed GitGo won't know about it. T
 
 **Read what the installer says at the end.** If it gives you a line to copy because a folder "is not in your PATH", copy that line and run it. Then open a new terminal and try `gitgo -r` again.
 
+Every other way to install is on the [download page](https://huerte.github.io/GitGo/#download).
+
 ### 3. If you installed it with `pipx`
 
 Type this, then open a new terminal:
@@ -104,7 +106,21 @@ Type this, then open a new terminal:
 pipx ensurepath
 ```
 
-### 4. If you installed it with `pip`
+### 4. If you downloaded `gitgo.exe`
+
+*Windows only.* The download from the website is the program itself, not an installer, so Windows doesn't know where it is yet.
+
+1. Make a folder for it, such as `C:\Tools\GitGo`, and move `gitgo.exe` into it.
+2. Press the `Windows` key, type **environment variables**, and click **Edit environment variables for your account**.
+3. Click **Path**, then **Edit**.
+4. Click **New**, paste `C:\Tools\GitGo`, and click **OK** on every window.
+5. Open a new terminal and type `gitgo -r`.
+
+If Windows says it protected your PC, click **More info**, then **Run anyway**. It says this about most new programs that aren't signed.
+
+Rather not do this by hand? `winget install Huerte.GitGo` does all of it for you.
+
+### 5. If you installed it with `pip`
 
 You need to add the folder by hand. (PATH is the list of folders your terminal looks in when you type a command.)
 
