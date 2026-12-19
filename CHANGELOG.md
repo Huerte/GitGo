@@ -10,6 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `gitgo cleanup` deletes local and `origin` branches that are already merged into the main branch, after listing them and asking you to confirm. `--local-only` and `--remote-only` limit it to one side.
 - A download site at https://huerte.github.io/GitGo/, built from the latest release by `scripts/build_site.py` and published by the new Website workflow. It picks the right download for your system and lists every file with its size and SHA-256.
 - The site shows PyPI downloads (from pypistats.org), GitHub release downloads and stars, and lists `pipx install pygitgo` and `pip install pygitgo` next to the other ways to install. The numbers refresh every day.
 - A new section in the troubleshooting guide for people who downloaded `gitgo.exe` and need to add it to their Path.

@@ -33,6 +33,7 @@ Everything GitGo can do, explained one command at a time, with pictures.
 | See the list of saved versions | [`gitgo log`](#gitgo-log) |
 | Give a version a name, like `v1.0.0` | [`gitgo tag`](#gitgo-tag) |
 | Keep a file off GitHub | [`gitgo ignore`](#gitgo-ignore) |
+| Delete branches that are already merged | [`gitgo cleanup`](#gitgo-cleanup) |
 | Change GitGo's settings | [`gitgo config`](#gitgo-config) |
 | Finish commands with the Tab key | [`gitgo completion`](#gitgo-completion) |
 | See what a command will do before it does it | [`--dry-run`](#previewing-and-learning) |
@@ -596,6 +597,26 @@ You can name several at once. `*` means "anything", so `"*.log"` is every file e
 | `gitgo ignore -- -notes.txt` | A file whose name starts with a dash. Put `--` before it |
 
 If the file is **already** on GitHub, GitGo offers to stop tracking it. It stays on your computer. Run `gitgo push` afterwards to make that happen on GitHub too. (Older copies stay in the project's history.)
+
+---
+
+### `gitgo cleanup`
+
+**Use this to** tidy up old branches whose work is already in `main`, both on your computer and on GitHub.
+
+```bash
+gitgo cleanup
+```
+
+GitGo lists every merged branch first and only deletes them after you confirm. Deleting a branch on GitHub cannot be undone with GitGo.
+
+| Type this | What it does |
+|---|---|
+| `gitgo cleanup` | Local and GitHub branches |
+| `gitgo cleanup --local-only` | Only branches on your computer |
+| `gitgo cleanup --remote-only` | Only branches on GitHub |
+
+It never deletes `main`, `master`, `develop`, `dev`, `staging`, `production`, or the branch you are on. A new local branch that has no commits of its own and was never pushed is left alone. Branches merged by "squash" are not detected, because Git cannot tell they were merged.
 
 ---
 

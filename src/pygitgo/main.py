@@ -400,6 +400,20 @@ def main():
     )
     doctor_parser.add_argument("--offline", action="store_true", help="Skip the check that connects to the remote")
 
+    cleanup_parser = _add_subcommand(
+        subparsers, "cleanup",
+        help="Delete local and remote branches that are already merged into main",
+        epilog=(
+            "Examples:\n"
+            "  gitgo cleanup                     List merged branches, then delete them after you confirm\n"
+            "  gitgo cleanup --local-only        Only delete local branches\n"
+            "  gitgo cleanup --remote-only       Only delete branches on origin"
+        ),
+    )
+    scope = cleanup_parser.add_mutually_exclusive_group()
+    scope.add_argument("--local-only", action="store_true", help="Only delete local branches")
+    scope.add_argument("--remote-only", action="store_true", help="Only delete branches on origin")
+
     clone_parser = _add_subcommand(
         subparsers, "clone",
         help="Download a repository (accepts a URL or a GitHub owner/repo)",
@@ -493,6 +507,7 @@ def main():
         "history": ("pygitgo.commands.history", "history_operation"),
         "doctor": ("pygitgo.commands.doctor", "doctor_operation"),
         "clone": ("pygitgo.commands.clone", "clone_operation"),
+        "cleanup": ("pygitgo.commands.cleanup", "cleanup_operation"),
     }
 
     try:
