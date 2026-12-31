@@ -3,10 +3,17 @@ name: GitGo Release
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to scan and update (e.g. v1.12.0)"
+        required: true
+        type: string
 
 jobs:
   tests:
     name: Test matrix
+    if: github.event_name == 'release'
     strategy:
       fail-fast: false
       matrix:
@@ -34,6 +41,7 @@ jobs:
   pypi-publish:
     name: Build, smoke-test, and upload to PyPI
     needs: tests
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
 
     permissions:
@@ -67,29 +75,64 @@ jobs:
           skip-existing: true
 
   build-windows-exe:
-    name: Build and smoke-test Windows Executable
+    name: Build, attest, and scan Windows Executable
     needs: tests
+    if: ${{ always() && (github.event_name == 'workflow_dispatch' || needs.tests.result == 'success') }}
     runs-on: windows-latest
 
     permissions:
       contents: write
+      id-token: write
+      attestations: write
 
     steps:
+      - name: Resolve release tag
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = if ("${{ inputs.tag }}" -ne "") { "${{ inputs.tag }}" } elseif ("${{ github.event.release.tag_name }}" -ne "") { "${{ github.event.release.tag_name }}" } else { "${{ github.ref_name }}" }
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
       - name: Checkout the repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: Check for existing release binary
+        id: check_asset
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $ErrorActionPreference = "Continue"
+          gh release download $env:RELEASE_TAG --pattern "gitgo.exe" --dir dist --clobber
+          $exists = ($LASTEXITCODE -eq 0) -and (Test-Path "dist\gitgo.exe")
+          if ($exists) {
+            Write-Host "Found existing gitgo.exe on release $env:RELEASE_TAG."
+            "built=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          } else {
+            Write-Host "gitgo.exe not found on release $env:RELEASE_TAG; building from source."
+            "built=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
 
       - name: Set up Python
+        if: steps.check_asset.outputs.built == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.10"
 
       - name: Install dependencies
+        if: steps.check_asset.outputs.built == 'true'
         run: python -m pip install .[dev]
 
       - name: Build executable with PyInstaller
+        if: steps.check_asset.outputs.built == 'true'
         run: pyinstaller --onefile --name gitgo --collect-submodules pygitgo.commands src/pygitgo/main.py
 
       - name: Smoke-test Windows executable
+        if: steps.check_asset.outputs.built == 'true'
         run: |
           .\dist\gitgo.exe --version
           .\dist\gitgo.exe --help
@@ -101,7 +144,226 @@ jobs:
           }
           exit 0
 
-      - name: Upload executable to GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Attest build provenance
+        if: steps.check_asset.outputs.built == 'true'
+        uses: actions/attest-build-provenance@v2
         with:
-          files: dist/gitgo.exe
+          subject-path: dist/gitgo.exe
+
+      - name: Upload executable to GitHub Release
+        if: steps.check_asset.outputs.built == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          gh release upload $env:RELEASE_TAG "dist/gitgo.exe" --clobber
+
+      - name: Compute and upload SHA-256 checksum
+        id: sha256
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          $hash = (Get-FileHash -Path "dist\gitgo.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path "dist\gitgo.exe.sha256" -Value "$hash  gitgo.exe" -Encoding ascii
+          gh release upload $env:RELEASE_TAG "dist/gitgo.exe.sha256" --clobber
+          "sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Scan binary with VirusTotal API v3
+        id: virustotal
+        shell: pwsh
+        env:
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+          FILE_SHA256: ${{ steps.sha256.outputs.sha256 }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ([string]::IsNullOrWhiteSpace($env:VIRUSTOTAL_API_KEY)) {
+            throw "VIRUSTOTAL_API_KEY secret is not set."
+          }
+
+          $headers = @{ "x-apikey" = $env:VIRUSTOTAL_API_KEY }
+          $stats = $null
+
+          try {
+            $resp = Invoke-RestMethod -Uri "https://www.virustotal.com/api/v3/files/$($env:FILE_SHA256)" -Headers $headers -Method Get
+            $stats = $resp.data.attributes.last_analysis_stats
+            Write-Host "Found existing VirusTotal report for $($env:FILE_SHA256)."
+          } catch {
+            $statusCode = $_.Exception.Response.StatusCode.value__
+            if ($statusCode -ne 404) {
+              throw
+            }
+            Write-Host "File not yet analyzed on VirusTotal; uploading dist/gitgo.exe..."
+          }
+
+          if ($null -eq $stats) {
+            $fileSize = (Get-Item "dist\gitgo.exe").Length
+            $uploadUrl = "https://www.virustotal.com/api/v3/files"
+            if ($fileSize -gt 31457280) {
+              $urlResp = Invoke-RestMethod -Uri "https://www.virustotal.com/api/v3/files/upload_url" -Headers $headers -Method Get
+              $uploadUrl = $urlResp.data
+            }
+
+            $uploadRaw = & curl.exe -sS -f -X POST -H "x-apikey: $($env:VIRUSTOTAL_API_KEY)" -F "file=@dist/gitgo.exe" "$uploadUrl"
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to upload file to VirusTotal."
+            }
+            $analysisId = ($uploadRaw | ConvertFrom-Json).data.id
+            Write-Host "Uploaded to VirusTotal. Analysis ID: $analysisId"
+
+            $completed = $false
+            for ($attempt = 1; $attempt -le 30; $attempt++) {
+              Start-Sleep -Seconds 20
+              $analysisResp = Invoke-RestMethod -Uri "https://www.virustotal.com/api/v3/analyses/$analysisId" -Headers $headers -Method Get
+              $status = $analysisResp.data.attributes.status
+              Write-Host "Poll #$attempt status: $status"
+              if ($status -eq "completed") {
+                $stats = $analysisResp.data.attributes.stats
+                $completed = $true
+                break
+              }
+            }
+            if (-not $completed) {
+              throw "VirusTotal analysis timed out after 10 minutes."
+            }
+          }
+
+          $malicious = [int]$stats.malicious
+          $suspicious = [int]$stats.suspicious
+          $undetected = [int]$stats.undetected
+          $harmless = [int]$stats.harmless
+          $detected = $malicious + $suspicious
+          $total = $malicious + $suspicious + $undetected + $harmless
+          if ($total -eq 0) {
+            $total = ($stats.PSObject.Properties | Measure-Object -Property Value -Sum).Sum
+          }
+
+          $color = if ($detected -eq 0) { "#0dac08" } else { "#ff9800" }
+          $message = "$detected/$total clean"
+
+          $badge = [ordered]@{
+            schemaVersion = 1
+            label         = "VirusTotal"
+            message       = $message
+            color         = $color
+            namedLogo     = "virustotal"
+            logoColor     = "white"
+          }
+          $badge | ConvertTo-Json -Compress | Set-Content -Path "dist\virustotal.json" -Encoding utf8
+
+          "detected=$detected" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "total=$total" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "malicious=$malicious" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "suspicious=$suspicious" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "undetected=$undetected" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "harmless=$harmless" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "color=$color" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "message=$message" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Push virustotal.json to badges branch
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $bytes = [System.IO.File]::ReadAllBytes("dist\virustotal.json")
+          $b64 = [Convert]::ToBase64String($bytes)
+          $commitMsg = "chore: update VirusTotal badge for $env:RELEASE_TAG"
+
+          $ErrorActionPreference = "Continue"
+          $refJson = gh api "repos/$env:REPO/git/ref/heads/badges" 2>$null
+          $branchExists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = "Stop"
+
+          if (-not $branchExists) {
+            Write-Host "Creating orphan 'badges' branch via Git Data API..."
+            $blobSha = (@{ content = $b64; encoding = "base64" } | ConvertTo-Json -Compress | gh api -X POST "repos/$env:REPO/git/blobs" --input - --jq ".sha")
+            $treePayload = @{
+              tree = @(
+                @{
+                  path = "virustotal.json"
+                  mode = "100644"
+                  type = "blob"
+                  sha  = $blobSha
+                }
+              )
+            } | ConvertTo-Json -Depth 5 -Compress
+            $treeSha = ($treePayload | gh api -X POST "repos/$env:REPO/git/trees" --input - --jq ".sha")
+            $commitPayload = @{
+              message = $commitMsg
+              tree    = $treeSha
+              parents = @()
+            } | ConvertTo-Json -Compress
+            $commitSha = ($commitPayload | gh api -X POST "repos/$env:REPO/git/commits" --input - --jq ".sha")
+            $refPayload = @{
+              ref = "refs/heads/badges"
+              sha = $commitSha
+            } | ConvertTo-Json -Compress
+            $refPayload | gh api -X POST "repos/$env:REPO/git/refs" --input - | Out-Null
+          } else {
+            Write-Host "Updating virustotal.json on 'badges' branch via Contents API..."
+            $ErrorActionPreference = "Continue"
+            $existingSha = gh api "repos/$env:REPO/contents/virustotal.json?ref=badges" --jq ".sha" 2>$null
+            $hasFile = ($LASTEXITCODE -eq 0) -and (-not [string]::IsNullOrWhiteSpace($existingSha))
+            $ErrorActionPreference = "Stop"
+
+            $payload = @{
+              message = $commitMsg
+              content = $b64
+              branch  = "badges"
+            }
+            if ($hasFile) {
+              $payload.sha = $existingSha.Trim()
+            }
+            $payload | ConvertTo-Json -Compress | gh api -X PUT "repos/$env:REPO/contents/virustotal.json" --input - | Out-Null
+          }
+
+      - name: Update release notes with Security & Verification
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          FILE_SHA256: ${{ steps.sha256.outputs.sha256 }}
+          VT_DETECTED: ${{ steps.virustotal.outputs.detected }}
+          VT_TOTAL: ${{ steps.virustotal.outputs.total }}
+          VT_MALICIOUS: ${{ steps.virustotal.outputs.malicious }}
+          VT_SUSPICIOUS: ${{ steps.virustotal.outputs.suspicious }}
+          VT_UNDETECTED: ${{ steps.virustotal.outputs.undetected }}
+          VT_HARMLESS: ${{ steps.virustotal.outputs.harmless }}
+          VT_COLOR: ${{ steps.virustotal.outputs.color }}
+          VT_MESSAGE: ${{ steps.virustotal.outputs.message }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $currentBody = gh release view $env:RELEASE_TAG --json body --jq ".body"
+          if ($null -eq $currentBody) { $currentBody = "" }
+
+          # Remove any previous Security & Verification section so re-runs stay clean.
+          $cleanedBody = [regex]::Replace($currentBody, "(?ms)\r?\n?## Security & Verification\b.*?(?=\r?\n## |\z)", "").TrimEnd()
+
+          $vtUrl = "https://www.virustotal.com/gui/file/$($env:FILE_SHA256)"
+          $badgeColor = $env:VT_COLOR.TrimStart('#')
+          $encodedMsg = [System.Uri]::EscapeDataString($env:VT_MESSAGE)
+          $badgeImg = "https://img.shields.io/badge/VirusTotal-$encodedMsg-$badgeColor`?logo=virustotal&logoColor=white"
+
+          $section = @(
+            "## Security & Verification"
+            ""
+            "[![VirusTotal]($badgeImg)]($vtUrl)"
+            ""
+            "- **VirusTotal Report:** $vtUrl"
+            "- **Detection Summary:** $($env:VT_DETECTED)/$($env:VT_TOTAL) security vendors flagged this file (malicious: $($env:VT_MALICIOUS), suspicious: $($env:VT_SUSPICIOUS), undetected: $($env:VT_UNDETECTED), harmless: $($env:VT_HARMLESS))"
+            "- **SHA-256 (``gitgo.exe``):** ``$($env:FILE_SHA256)``"
+          ) -join "`n"
+
+          $newBody = if ([string]::IsNullOrWhiteSpace($cleanedBody)) {
+            $section
+          } else {
+            "$cleanedBody`n`n$section"
+          }
+
+          Set-Content -Path "dist\release-notes.md" -Value $newBody -Encoding utf8
+          gh release edit $env:RELEASE_TAG --notes-file "dist\release-notes.md"
