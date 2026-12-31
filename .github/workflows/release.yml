@@ -395,8 +395,8 @@ jobs:
           VT_MESSAGE: ${{ steps.virustotal.outputs.message }}
         run: |
           $ErrorActionPreference = "Stop"
-          $currentBody = gh release view $env:RELEASE_TAG --json body --jq ".body"
-          if ($null -eq $currentBody) { $currentBody = "" }
+          $releaseJson = gh release view $env:RELEASE_TAG --json body | ConvertFrom-Json
+          $currentBody = if ($null -eq $releaseJson.body) { "" } else { [string]$releaseJson.body }
 
           # Remove any previous Security & Verification section so re-runs stay clean.
           $cleanedBody = [regex]::Replace($currentBody, "(?ms)\r?\n?## Security & Verification\b.*?(?=\r?\n## |\z)", "").TrimEnd()
