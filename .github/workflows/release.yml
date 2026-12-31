@@ -134,37 +134,65 @@ jobs:
         with:
           python-version: "3.10"
 
-      - name: Install dependencies
+      - name: Set up MSVC build environment
         if: steps.check_asset.outputs.built == 'true'
-        run: python -m pip install . nuitka ordered-set zstandard
+        uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Build native executable with Nuitka
+      - name: Install dependencies (source-built PyInstaller bootloader)
+        if: steps.check_asset.outputs.built == 'true'
+        run: |
+          python -m pip install .
+          python -m pip install --no-binary pyinstaller pyinstaller
+
+      - name: Build executable with PyInstaller and PE metadata
         if: steps.check_asset.outputs.built == 'true'
         shell: pwsh
         env:
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
         run: |
           $rawVer = $env:RELEASE_TAG.TrimStart('v')
-          $verParts = ($rawVer -split '\.') | ForEach-Object { if ($_ -match '^\d+$') { $_ } else { "0" } }
-          while ($verParts.Count -lt 4) { $verParts += "0" }
+          $verParts = ($rawVer -split '\.') | ForEach-Object { if ($_ -match '^\d+$') { [int]$_ } else { 0 } }
+          while ($verParts.Count -lt 4) { $verParts += 0 }
+          $tupleVer = ($verParts[0..3]) -join ', '
           $winVer = ($verParts[0..3]) -join '.'
-          Write-Host "Building gitgo.exe version $rawVer (PE version $winVer) with Nuitka..."
+          Write-Host "Building gitgo.exe version $rawVer (PE version $winVer) with source-built PyInstaller..."
 
-          python -m nuitka `
-            --onefile `
-            --assume-yes-for-downloads `
-            --include-package=pygitgo.commands `
-            --include-distribution-metadata=pygitgo `
-            --output-dir=dist `
-            --output-filename=gitgo.exe `
-            --windows-company-name="Huerte" `
-            --windows-product-name="GitGo CLI" `
-            --windows-file-description="GitGo CLI - Your Fast Git Companion" `
-            --windows-file-version="$winVer" `
-            --windows-product-version="$winVer" `
-            --copyright="Copyright (c) Huerte (GPL-3.0-or-later)" `
-            src/pygitgo/main.py
-          if ($LASTEXITCODE -ne 0) { throw "Nuitka build failed with exit code $LASTEXITCODE" }
+          $versionInfo = @(
+            "VSVersionInfo("
+            "  ffi=FixedFileInfo("
+            "    filevers=($tupleVer),"
+            "    prodvers=($tupleVer),"
+            "    mask=0x3f,"
+            "    flags=0x0,"
+            "    OS=0x40004,"
+            "    fileType=0x1,"
+            "    subtype=0x0,"
+            "    date=(0, 0)"
+            "  ),"
+            "  kids=["
+            "    StringFileInfo(["
+            "      StringTable("
+            "        '040904B0',"
+            "        ["
+            "          StringStruct('CompanyName', 'Huerte'),"
+            "          StringStruct('FileDescription', 'GitGo CLI - Your Fast Git Companion'),"
+            "          StringStruct('FileVersion', '$winVer'),"
+            "          StringStruct('InternalName', 'gitgo'),"
+            "          StringStruct('LegalCopyright', 'Copyright (c) Huerte (GPL-3.0-or-later)'),"
+            "          StringStruct('OriginalFilename', 'gitgo.exe'),"
+            "          StringStruct('ProductName', 'GitGo CLI'),"
+            "          StringStruct('ProductVersion', '$winVer')"
+            "        ]"
+            "      )"
+            "    ]),"
+            "    VarFileInfo([VarStruct('Translation', [1033, 1200])])"
+            "  ]"
+            ")"
+          ) -join "`n"
+          Set-Content -Path "version_info.txt" -Value $versionInfo -Encoding utf8
+
+          pyinstaller --onefile --name gitgo --version-file version_info.txt --collect-submodules pygitgo.commands src/pygitgo/main.py
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed with exit code $LASTEXITCODE" }
 
       - name: Smoke-test Windows executable
         if: steps.check_asset.outputs.built == 'true'
