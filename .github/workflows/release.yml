@@ -9,6 +9,11 @@ on:
         description: "Existing release tag to scan and update (e.g. v1.12.0)"
         required: true
         type: string
+      force_rebuild:
+        description: "Rebuild, re-attest, and re-upload gitgo.exe even if it already exists"
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   tests:
@@ -104,8 +109,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          FORCE_REBUILD: ${{ inputs.force_rebuild || 'false' }}
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
+          if ($env:FORCE_REBUILD -eq "true") {
+            Write-Host "force_rebuild=true; rebuilding gitgo.exe from source."
+            "built=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            exit 0
+          }
           $ErrorActionPreference = "Continue"
           gh release download $env:RELEASE_TAG --pattern "gitgo.exe" --dir dist --clobber
           $exists = ($LASTEXITCODE -eq 0) -and (Test-Path "dist\gitgo.exe")
@@ -125,11 +136,35 @@ jobs:
 
       - name: Install dependencies
         if: steps.check_asset.outputs.built == 'true'
-        run: python -m pip install .[dev]
+        run: python -m pip install . nuitka ordered-set zstandard
 
-      - name: Build executable with PyInstaller
+      - name: Build native executable with Nuitka
         if: steps.check_asset.outputs.built == 'true'
-        run: pyinstaller --onefile --name gitgo --collect-submodules pygitgo.commands src/pygitgo/main.py
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          $rawVer = $env:RELEASE_TAG.TrimStart('v')
+          $verParts = ($rawVer -split '\.') | ForEach-Object { if ($_ -match '^\d+$') { $_ } else { "0" } }
+          while ($verParts.Count -lt 4) { $verParts += "0" }
+          $winVer = ($verParts[0..3]) -join '.'
+          Write-Host "Building gitgo.exe version $rawVer (PE version $winVer) with Nuitka..."
+
+          python -m nuitka `
+            --onefile `
+            --assume-yes-for-downloads `
+            --include-package=pygitgo.commands `
+            --include-distribution-metadata=pygitgo `
+            --output-dir=dist `
+            --output-filename=gitgo.exe `
+            --windows-company-name="Huerte" `
+            --windows-product-name="GitGo CLI" `
+            --windows-file-description="GitGo CLI - Your Fast Git Companion" `
+            --windows-file-version="$winVer" `
+            --windows-product-version="$winVer" `
+            --copyright="Copyright (c) Huerte (GPL-3.0-or-later)" `
+            src/pygitgo/main.py
+          if ($LASTEXITCODE -ne 0) { throw "Nuitka build failed with exit code $LASTEXITCODE" }
 
       - name: Smoke-test Windows executable
         if: steps.check_asset.outputs.built == 'true'
